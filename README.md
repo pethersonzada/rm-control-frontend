@@ -67,3 +67,10 @@ Antes de utilização real, valide o modelo dos arquivos e as regras com a empre
 ### Integração com API real no CI
 
 O job browser-api-postgres usa PostgreSQL descartável, checkout fixado do backend e API FastAPI local. O provedor Firebase é simulado no navegador, mas os JWTs são assinados com uma chave RSA efêmera e verificados pelo backend real. A jornada cobre solicitação/aprovação de acesso, isolamento de loja, criação de chamado, persistência após reload, download XLSX, conferência de fornecedor e upload de arquivo sintético de 14–20 MB. Nenhuma conta externa, chave de serviço ou banco hospedado é usado. A validação com Google/Firebase real e domínio publicado permanece separada.
+
+## Checklist manual da demonstração
+
+- Abra `/demo` em uma janela anônima e confirme a presença dos dados fictícios.
+- Após o carregamento completo, teste a reabertura sem rede no mesmo navegador.
+- Restaure a demonstração e confira se a amostra inicial voltou.
+- Repita em uma viewport móvel. Registre navegador, versão e resultado, sem anexar dados reais.
