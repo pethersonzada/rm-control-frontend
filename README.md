@@ -74,3 +74,7 @@ O job browser-api-postgres usa PostgreSQL descartável, checkout fixado do backe
 - Após o carregamento completo, teste a reabertura sem rede no mesmo navegador.
 - Restaure a demonstração e confira se a amostra inicial voltou.
 - Repita em uma viewport móvel. Registre navegador, versão e resultado, sem anexar dados reais.
+
+## Dados locais da demo
+
+Use um perfil de navegador separado para ensaios. O armazenamento é específico do navegador e da origem; limpar os dados do site pode remover alterações locais. Exportações e planilhas de teste devem conter apenas dados sintéticos.
