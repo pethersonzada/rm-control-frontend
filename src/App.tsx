@@ -93,7 +93,7 @@ function Workspace({
         <aside>
           <div className="brand">
             <img className="brand-logo" src="/logo-mono-com-nome.png" alt="RM Control" />
-            <small>Operações logísticas</small><span className="workspace-label" aria-hidden="true"><svg viewBox="0 0 120 24" width="120" height="24" fill="none"><path d="M1 2v20M5 2v20M11 2v20M14 2v20M22 2v20M27 2v20M30 2v20M39 2v20M43 2v20M50 2v20M56 2v20M60 2v20M69 2v20M77 2v20M80 2v20M88 2v20M94 2v20M103 2v20M107 2v20M116 2v20" stroke="currentColor" strokeWidth="2"/></svg></span>
+            <small>Operações logísticas</small>
           </div>
           <nav aria-label="Navegação principal">
             {pages
