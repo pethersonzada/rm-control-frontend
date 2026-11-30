@@ -3,7 +3,7 @@
   "buildCommand": "cd .. && npm run build:homologacao",
   "installCommand": "cd .. && npm ci",
   "outputDirectory": "dist",
-  "redirects": [{"source": "/:path*", "has": [{"type": "host", "value": "rm-control-homologacao.vercel.app"}], "destination": "https://rm-control-frontend.vercel.app/:path*", "permanent": false}],
+  "redirects": [{"source": "/", "has": [{"type": "host", "value": "rm-control-homologacao.vercel.app"}], "destination": "https://rm-control-frontend.vercel.app/", "permanent": false}, {"source": "/:path*", "has": [{"type": "host", "value": "rm-control-homologacao.vercel.app"}], "destination": "https://rm-control-frontend.vercel.app/:path*", "permanent": false}],
   "rewrites": [
     {"source": "/demo", "destination": "/index.html"},
     {"source": "/demo/", "destination": "/index.html"},
