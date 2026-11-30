@@ -10,7 +10,7 @@ A versão autenticada oferece a mesma demo em `/demo`, com cache limitado a esse
 
 ## Desenvolvimento
 
-Node.js 22.17 ou superior. O ambiente de CI usa Node 22.22.
+Node.js 24 LTS (24.15.0 ou versão posterior da série 24). O CI usa Node 24.15.0, compatível com os requisitos atuais do Firebase e do jsdom.
 
 ```bash
 npm ci
