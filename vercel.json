@@ -4,6 +4,13 @@
   "installCommand": "npm ci",
   "outputDirectory": "dist",
   "rewrites": [
+    {"source": "/demo", "destination": "/index.html"},
+    {"source": "/demo/chamados", "destination": "/index.html"},
+    {"source": "/demo/chamados/novo", "destination": "/index.html"},
+    {"source": "/demo/importar", "destination": "/index.html"},
+    {"source": "/demo/fornecedores", "destination": "/index.html"},
+    {"source": "/demo/inventarios", "destination": "/index.html"},
+    {"source": "/demo/usuarios", "destination": "/index.html"},
     {
       "source": "/api/health",
       "destination": "/health.json"

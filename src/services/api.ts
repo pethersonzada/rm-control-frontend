@@ -20,8 +20,10 @@ import type {
 import { exact } from "../domain/money";
 
 const environment = import.meta.env;
+export const demoPath = typeof window !== "undefined"
+  && (window.location.pathname === "/demo" || window.location.pathname.startsWith("/demo/"));
 export const demo =
-  import.meta.env.MODE === "demo" ||
+  demoPath || import.meta.env.MODE === "demo" ||
   (import.meta.env.MODE !== "homologacao" &&
     import.meta.env.VITE_APP_MODE !== "operational");
 

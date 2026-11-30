@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 
-function offlineDemo(): Plugin {
+function offlineDemo(standalone: boolean): Plugin {
   return {
     name: "rm-control-offline-demo",
     apply: "build",
@@ -10,16 +10,22 @@ function offlineDemo(): Plugin {
       const paths = Object.keys(bundle).filter(path => !path.endsWith(".map")).sort();
       const version = createHash("sha256").update(paths.join("\n")).digest("hex").slice(0, 12);
       const assets = ["/index.html", ...paths.filter(path => path !== "index.html").map(path => "/" + path), "/logo-mono-com-nome.png", "/logo-color.png"];
-      this.emitFile({type:"asset", fileName:"demo-offline.js", source:`
-        const cacheName = "rm-demo-app-${version}";
+      const source = `
+        const scopeKey = new URL(self.registration.scope).pathname === "/" ? "root" : "demo";
+        const cachePrefix = "rm-demo-app-" + scopeKey + "-";
+        const cacheName = cachePrefix + "${version}";
         const assets = ${JSON.stringify(assets)};
-        const routes = new Set(["/", "/chamados", "/chamados/novo", "/importar", "/fornecedores", "/inventarios", "/usuarios"]);
+        const scopePath = new URL(self.registration.scope).pathname;
+        const scope = scopePath.endsWith("/") ? scopePath.slice(0,-1) : scopePath;
+        const routes = new Set(["/", "/chamados", "/chamados/novo", "/importar", "/fornecedores", "/inventarios", "/usuarios"]
+          .map(route => scope + route));
+        if (scope) routes.add(scope);
         self.addEventListener("install", event => {
           event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
         });
         self.addEventListener("activate", event => {
           event.waitUntil(caches.keys().then(keys => Promise.all(keys
-            .filter(key => key.startsWith("rm-demo-app-") && key !== cacheName)
+            .filter(key => key.startsWith(cachePrefix) && key !== cacheName)
             .map(key => caches.delete(key)))).then(() => self.clients.claim()));
         });
         self.addEventListener("fetch", event => {
@@ -33,11 +39,13 @@ function offlineDemo(): Plugin {
               .then(response => response || fetch(event.request)));
           }
         });
-      `});
+      `;
+      this.emitFile({type:"asset", fileName:"demo/demo-offline.js", source});
+      if (standalone) this.emitFile({type:"asset", fileName:"demo-offline.js", source});
     },
   };
 }
 
 export default defineConfig(({mode}) => ({
-  plugins: [react(), ...(mode === "demo" ? [offlineDemo()] : [])],
+  plugins: [react(), offlineDemo(mode === "demo")],
 }));

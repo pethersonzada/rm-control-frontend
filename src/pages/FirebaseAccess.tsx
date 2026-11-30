@@ -291,6 +291,7 @@ export function FirebaseAccess({ auth }: { auth: Auth }) {
               Criar conta
             </button>
           </div>
+          <div className="access-switch"><a className="access-text-button" href="/demo/">Abrir demonstração</a></div>
         </>
       ) : (
         <div className="access-switch">
