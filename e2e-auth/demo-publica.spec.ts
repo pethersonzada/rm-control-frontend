@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 test("oferece demo offline no portal autenticado com navegação separada", async ({page, context}) => {
   await page.goto("/");
   await expect(page.getByRole("heading",{name:"Entrar",exact:true})).toBeVisible();
-  await page.goto("/demo/");
+  await page.getByRole("link",{name:"Abrir demonstração"}).click();
+  await expect(page).toHaveURL(/\/demo$/);
   await expect(page.getByRole("heading",{name:"Hoje",exact:true})).toBeVisible();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);

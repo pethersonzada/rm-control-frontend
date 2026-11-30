@@ -58,6 +58,12 @@ export function Records() {
   const stores = useQuery({queryKey:["stores"], enabled:Boolean(remote), queryFn:({signal}) => remote!.stores(signal)});
   const names = Object.fromEntries((stores.data ?? []).map(store => [store.code, store.name]));
   const data = query.data?.records || [];
+  const advancedFilters = [
+    reason ? "Motivo: " + {FALTA:"Falta", SOBRA:"Sobra", AVARIA:"Avaria"}[reason as "FALTA" | "SOBRA" | "AVARIA"] : "",
+    from ? "De " + from.split("-").reverse().join("/") : "",
+    to ? "Até " + to.split("-").reverse().join("/") : "",
+    includeTests ? "Inclui chamados de teste" : "",
+  ].filter(Boolean);
 
   async function exportCsv() {
     setError("");
@@ -171,6 +177,9 @@ export function Records() {
             </select>
           </label>
         </div>
+        {advancedFilters.length > 0 && <ul className="active-filters" aria-label="Filtros avançados ativos">
+          {advancedFilters.map(filter => <li key={filter}>{filter}</li>)}
+        </ul>}
         <details className="additional-filters"><summary>Mais filtros</summary><div className="filter-grid">
           <label>
             Motivo

@@ -18,8 +18,7 @@ createRoot(document.getElementById("root")!).render(
 );
 
 if (import.meta.env.PROD && demo && "serviceWorker" in navigator) {
-  const script = demoPath ? "/demo/demo-offline.js" : "/demo-offline.js";
-  void navigator.serviceWorker.register(script, {scope: demoPath ? "/demo/" : "/"}).catch(() => {
+  void navigator.serviceWorker.register("/demo-offline.js", {scope: demoPath ? "/demo" : "/"}).catch(() => {
     // The local dataset still works when the browser blocks service workers.
   });
 }

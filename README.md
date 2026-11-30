@@ -6,7 +6,7 @@ Painel proprietário de ocorrências logísticas, importação, indicadores fina
 
 O build `npm run build:demo` abre o painel Hoje com 40 chamados e três lojas fictícias. Após o primeiro carregamento completo em HTTPS ou localhost, o service worker permite reabrir a demo sem rede. Os dados ficam no navegador e **Restaurar demonstração** repõe a amostra local. Use apenas planilhas sintéticas e selecione uma das três lojas do exemplo. A aprovação de acesso na demo também é simulada.
 
-A versão autenticada oferece a mesma demo em `/demo/`, com cache limitado a esse caminho. O modo autenticado usa outra configuração de API e mantém Firebase. O [plano de separação de ambientes](https://github.com/pethersonzada/rm-control-backend/blob/main/docs/separacao-ambientes.md) descreve bancos, credenciais e origens independentes.
+A versão autenticada oferece a mesma demo em `/demo`, com cache limitado a esse caminho. O modo autenticado usa outra configuração de API e mantém Firebase. O [plano de separação de ambientes](https://github.com/pethersonzada/rm-control-backend/blob/main/docs/separacao-ambientes.md) descreve bancos, credenciais e origens independentes.
 
 ## Desenvolvimento
 

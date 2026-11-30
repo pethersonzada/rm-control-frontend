@@ -493,3 +493,5 @@ tbody tr:nth-child(even){background:#f8fafb}
 .management-nav > summary { cursor: pointer; padding: .55rem; }
 .management-nav .nav-link { margin-inline-start: .65rem; }
 [hidden] { display: none !important; }
+.active-filters { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: 0; padding: 0; }
+.active-filters li { padding: .2rem .45rem; border-radius: 4px; color: #174759; background: #e3eff1; }

@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 
-function offlineDemo(standalone: boolean): Plugin {
+function offlineDemo(): Plugin {
   return {
     name: "rm-control-offline-demo",
     apply: "build",
@@ -41,11 +41,9 @@ function offlineDemo(standalone: boolean): Plugin {
         });
       `;
       this.emitFile({type:"asset", fileName:"demo/demo-offline.js", source});
-      if (standalone) this.emitFile({type:"asset", fileName:"demo-offline.js", source});
+      this.emitFile({type:"asset", fileName:"demo-offline.js", source});
     },
   };
 }
 
-export default defineConfig(({mode}) => ({
-  plugins: [react(), offlineDemo(mode === "demo")],
-}));
+export default defineConfig({plugins:[react(), offlineDemo()]});
