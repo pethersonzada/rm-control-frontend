@@ -47,7 +47,28 @@ export interface Preview {
   sheet?: string;
 }
 
+export type Queue = "pending" | "oldest" | "overdue" | "missing";
+
+export const queueLabels: Record<Queue, string> = {
+  pending: "Pendentes",
+  oldest: "Mais antigos",
+  overdue: "Atrasados",
+  missing: "Sem valor",
+};
+
+export const statusLabel = (status: string) => ({
+  "AGU. ANALISE": "Aguardando análise",
+  "AGU. RECONFERENCIA": "Aguardando reconferência",
+  "EM ANALISE": "Em análise",
+  "FORA DO PRAZO": "Fora do prazo",
+  PENDENTE: "Pendente",
+  APROVADO: "Aprovado",
+  REPROVADO: "Reprovado",
+  CANCELADO: "Cancelado",
+})[status] ?? status;
+
 export interface Filters {
+  queue?: Queue;
   search: string;
   status: string;
   store: string;
@@ -75,6 +96,7 @@ export interface Identity {
 export interface Summary {
   occurrences: number;
   items_without_value: number;
+  tickets_without_value?: number;
   items_unknown_reason?: number;
   financial_counts?: {approved:number; recovered:number; pending:number};
   deadline_counts?: {within: number; overdue: number; missing_date: number} | null;
@@ -130,6 +152,8 @@ export const pending = new Set([
 ]);
 
 export interface Member {
+  email?: string | null;
+  name?: string | null;
   uid: string;
   stores: string[];
   role: Identity["role"];
@@ -143,6 +167,8 @@ export interface Store {
   active: boolean;
 }
 export interface AccessRequest {
+  email?: string | null;
+  name?: string | null;
   uid: string;
   status: string;
   created_at: string;

@@ -1,16 +1,21 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useWorkspace } from "../hooks/workspace";
 import type { Item, Occurrence, TicketInput } from "../domain/types";
+import { money } from "../domain/money";
 import { QueryState } from "../components/QueryState";
-import { ApiError } from "../services/api";
+import { ApiError, demo } from "../services/api";
 
 const emptyItem = (): Item => ({code:"", description:"", package:"", quantity:"", total:null, unit_value:null, category:null});
 function isoDay(value?: string | null) {
   if (!value) return "";
   return value.slice(0, 10).split("/").reverse().join("-");
 }
+function decimalOrNull(value: string) {
+  try { return decimal(value); } catch { return null; }
+}
+
 function decimal(value: string | null | undefined): string | null {
   if (value == null || !value.trim()) return null;
   const text = value.trim();
@@ -21,7 +26,18 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
   const {remote, identity} = useWorkspace();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<TicketInput>(() => ({
+  const draftKey = demo ? "rm-demo-ticket-draft" : identity ? "rm-ticket-draft:" + JSON.stringify([identity.organization, identity.subject]) : "";
+  const draftEntry = !record && draftKey ? draftKey : "";
+  const [saved] = useState(() => {
+    try {
+      const value = draftEntry && localStorage.getItem(draftEntry);
+      return value ? JSON.parse(value) as {draft:TicketInput; key:string; sent:string|null} : null;
+    } catch {
+      return null;
+    }
+  });
+  const [step, setStep] = useState(0);
+  const [draft, setDraft] = useState<TicketInput>(() => saved?.draft ?? ({
     destination: record?.destination ?? identity?.stores[0] ?? "",
     origin:record?.origin ?? "", load:record?.load ?? "", bdv:record?.bdv ?? null,
     external_code:record?.external_code ?? null, reason:record?.reason ?? "",
@@ -34,8 +50,26 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
   const [catalogNotice,setCatalogNotice] = useState("");
   const [lookingUp,setLookingUp] = useState(false);
   const pending = useRef(false);
-  const key = useRef(crypto.randomUUID());
-  const sentPayload = useRef<string | null>(null);
+  const key = useRef(saved?.key ?? crypto.randomUUID());
+  const sentPayload = useRef<string | null>(saved?.sent ?? null);
+  const stepTitle = useRef<HTMLHeadingElement>(null);
+  const activeStep = useRef<HTMLElement>(null);
+  const initial = useRef(draft);
+  const [draftError,setDraftError] = useState(false);
+  function persist(sent = sentPayload.current) {
+    if (!draftEntry) return;
+    try { localStorage.setItem(draftEntry, JSON.stringify({draft, key:key.current, sent})); }
+    catch { setDraftError(true); }
+  }
+  useEffect(() => {
+    if (draft !== initial.current) persist();
+  }, [draft]);
+  useEffect(() => { stepTitle.current?.focus(); }, [step]);
+  function discardDraft() {
+    if (!draftEntry) return;
+    try { localStorage.removeItem(draftEntry); }
+    catch { setDraftError(true); }
+  }
   const stores = useQuery({queryKey:["stores"],queryFn:({signal})=>remote!.stores(signal)});
   const options = stores.data?.filter(s=>s.active) ?? [];
   function set<K extends keyof TicketInput>(field:K,value:TicketInput[K]) {setDraft(d=>({...d,[field]:value}));}
@@ -57,6 +91,13 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
     e.preventDefault();
     if (pending.current || !remote) return;
     setError("");
+    if (step < 3) {
+      for (const field of activeStep.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input,select") ?? []) {
+        if (!field.reportValidity()) return;
+      }
+      setStep(step + 1);
+      return;
+    }
     pending.current=true;
     setBusy(true);
     try {
@@ -70,27 +111,33 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
       if (!record && sentPayload.current && sentPayload.current !== serialized)
         throw new Error("A tentativa anterior pode ter sido gravada. Confira a listagem antes de abrir outro chamado; para reenviar, mantenha os mesmos dados.");
       sentPayload.current = serialized;
+      persist(serialized);
       const response = record && record.revision ? await remote.editTicket(record.code,payload,record.revision) : await remote.createTicket(payload,key.current);
+      discardDraft();
       setCreated(response);
       await client.invalidateQueries();
     } catch (caught) {
-      if (!record && caught instanceof ApiError && [400, 401, 403, 413, 422, 429].includes(caught.status)) sentPayload.current = null;
+      if (!record && caught instanceof ApiError && [400, 401, 403, 413, 422, 429].includes(caught.status)) { sentPayload.current = null; persist(null); }
       setError((caught as Error).message);
     } finally {pending.current=false;setBusy(false);}
   }
   if (created) return <section className="panel stack">
     <h1>{record?"Chamado atualizado":"Chamado registrado"}</h1>
-    <p role="status" className="notice">Dados salvos no banco. A próxima geração de planilha já incluirá este registro.</p>
-    <p>Identificador RM: <code className="user-uid">{created.code}</code></p>
+    <p role="status" className="notice">{demo ? "Dados salvos nesta demonstração." : "Dados salvos."} A próxima geração de planilha já incluirá este registro.</p>
+    <p>Chamado RM {created.code.slice(-10)}</p>
     {created.external_code && <p>Número externo: {created.external_code}</p>}
     <button className="primary" onClick={()=>{onCancel();navigate("/chamados");}}>Voltar aos chamados</button>
   </section>;
   return <>
     <div className="page-heading"><h1>{record?"Editar chamado":"Novo chamado"}</h1><button onClick={onCancel} disabled={busy}>Voltar</button></div>
     <p className="muted">Registre a ocorrência no RM Control. O chamado oficial em outro sistema deve ser tratado separadamente.</p>
-    <form className="stack" onSubmit={submit}>
-      <section className="panel stack">
-        <h2>Dados da ocorrência</h2>
+    <nav aria-label="Etapas do chamado"><ol className="ticket-steps">
+      {["Recebimento","Produtos","Notas","Revisão"].map((label,index) => <li key={label} aria-current={step===index?"step":undefined}>{label}</li>)}
+    </ol></nav>
+    {draftError && <p role="status">O navegador não conseguiu guardar o rascunho.</p>}
+    <form className="stack" noValidate onSubmit={submit}>
+      {step === 0 && <section ref={activeStep} className="panel stack">
+        <h2 ref={stepTitle} tabIndex={-1}>Recebimento</h2>
         <QueryState loading={stores.isPending} error={stores.error} retry={()=>void stores.refetch()}/>
         <fieldset disabled={busy} className="filter-grid">
           <label>Loja<select aria-label="Loja" value={draft.destination} onChange={e=>set("destination",e.target.value)} required disabled={Boolean(record)}><option value="">Selecione</option>{options.map(s=><option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}{record && !options.some(s=>s.code===record.destination)&&<option value={record.destination}>{record.destination}</option>}</select></label>
@@ -101,9 +148,9 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
           <label>Carga<input maxLength={80} value={draft.load} onChange={e=>set("load",e.target.value)}/></label>
           <label>Nº chamado externo (opcional)<input inputMode="numeric" pattern="[0-9]{1,40}" value={draft.external_code??""} onChange={e=>set("external_code",e.target.value)}/></label>
         </fieldset>
-      </section>
-      <section className="panel stack">
-        <h2>Produtos e divergências</h2>
+      </section>}
+      {step === 1 && <section ref={activeStep} className="panel stack">
+        <h2 ref={stepTitle} tabIndex={-1}>Produtos e divergências</h2>
         {catalogNotice && <p role="status" className="notice">{catalogNotice}</p>}
         {draft.items.map((i,n)=><fieldset key={n} className="panel stack" disabled={busy}>
           <legend>Produto {n+1}</legend>
@@ -113,25 +160,31 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
             <label>Descrição<input required maxLength={500} value={i.description} onChange={e=>item(n,{description:e.target.value})}/></label>
             <label>Categoria<input maxLength={200} value={i.category??""} onChange={e=>item(n,{category:e.target.value})}/></label>
             <label>Embalagem / volume<input required maxLength={80} value={i.package} onChange={e=>item(n,{package:e.target.value})}/></label>
-            <label>Quantidade divergente<input required inputMode="decimal" value={i.quantity} onChange={e=>item(n,{quantity:e.target.value})}/></label>
-            <label>Valor total informado (R$)<input inputMode="decimal" value={i.total??""} onChange={e=>item(n,{total:e.target.value})}/></label>
-            <label>Valor unitário (opcional)<input inputMode="decimal" value={i.unit_value??""} onChange={e=>item(n,{unit_value:e.target.value})}/></label>
+            <label>Quantidade divergente<input required pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" value={i.quantity} onChange={e=>item(n,{quantity:e.target.value})}/></label>
+            <label>Valor total informado (R$)<input pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" value={i.total??""} onChange={e=>item(n,{total:e.target.value})}/></label>
+            <label>Valor unitário (opcional)<input pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" value={i.unit_value??""} onChange={e=>item(n,{unit_value:e.target.value})}/></label>
           </div>
           {draft.items.length>1&&<button type="button" onClick={()=>set("items",draft.items.filter((_,x)=>x!==n))}>Remover produto {n+1}</button>}
         </fieldset>)}
         <button type="button" disabled={busy||draft.items.length>=500} onClick={()=>set("items",[...draft.items,emptyItem()])}>Adicionar produto</button>
-      </section>
-      <section className="panel stack">
-        <h2>Notas fiscais</h2>
+      </section>}
+      {step === 2 && <section ref={activeStep} className="panel stack">
+        <h2 ref={stepTitle} tabIndex={-1}>Notas fiscais</h2>
         {draft.invoices.map((i,n)=><fieldset key={n} disabled={busy} className="filter-grid">
           <label>Número NF {n+1}<input required inputMode="numeric" pattern="[0-9]{1,20}" value={i.number} onChange={e=>set("invoices",draft.invoices.map((v,x)=>x===n?{...v,number:e.target.value}:v))}/></label>
           <label>Série NF {n+1}<input required inputMode="numeric" pattern="[0-9]{1,10}" value={i.series} onChange={e=>set("invoices",draft.invoices.map((v,x)=>x===n?{...v,series:e.target.value}:v))}/></label>
           <button type="button" onClick={()=>set("invoices",draft.invoices.filter((_,x)=>x!==n))}>Remover nota {n+1}</button>
         </fieldset>)}
         <button type="button" disabled={busy||draft.invoices.length>=100} onClick={()=>set("invoices",[...draft.invoices,{number:"",series:""}])}>Adicionar nota fiscal</button>
-      </section>
+      </section>}
+      {step === 3 && <section className="panel stack">
+        <h2 ref={stepTitle} tabIndex={-1}>Revisar chamado</h2>
+        <p>{options.find(store => store.code === draft.destination)?.name ?? "Loja selecionada"} · {draft.received_at.split("-").reverse().join("/")} · {draft.reason}</p>
+        <ul>{draft.items.map((entry,index) => <li key={index}>{entry.code} · {entry.description} · {entry.quantity} {entry.package} · {entry.total?.trim() ? money(decimalOrNull(entry.total)) : "Sem valor informado"}</li>)}</ul>
+        <p>{draft.invoices.length ? draft.invoices.map(invoice => invoice.number + "/" + invoice.series).join(", ") : "Nenhuma nota fiscal incluída."}</p>
+      </section>}
       {error&&<p role="alert" className="error">{error}</p>}
-      <div className="actions"><button className="primary" disabled={busy||stores.isPending||(!record&&!options.length)}>{busy?"Salvando…":record?"Salvar alterações":"Salvar chamado"}</button><button type="button" onClick={onCancel} disabled={busy}>Cancelar</button></div>
+      <div className="actions"><button className="primary" disabled={busy||stores.isPending||(!record&&!options.length)}>{busy?"Salvando…":step < 3 ? "Continuar" : record?"Salvar alterações":"Salvar chamado"}</button>{step > 0 && <button type="button" onClick={() => setStep(step-1)} disabled={busy}>Etapa anterior</button>}<button type="button" onClick={onCancel} disabled={busy}>Sair do formulário</button></div>
     </form>
   </>;
 }

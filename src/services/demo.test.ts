@@ -21,16 +21,17 @@ it("persiste apenas IDs sintéticos, atualiza detalhes e ignora o cache anterior
     "rm-control-demo-v1",
     JSON.stringify([{ code: "not-rendered" }]),
   );
-  expect(demoRecords(empty, 0).records).toHaveLength(0);
+  expect(demoRecords(empty, 0).records).toHaveLength(40);
+  const originalTotal = demoSummary("11").net_reported;
   demoSave("list");
   demoSave("details");
   demoSave("list");
   expect(localStorage.getItem("rm-control-demo-v2")).toBe('["list","details"]');
-  expect(demoRecords(empty, 0).records).toHaveLength(1);
-  expect(demoSummary().net_reported).toBe("-20.10000000");
+  expect(demoRecords(empty, 0).records).toHaveLength(41);
+  expect(Number(demoSummary("11").net_reported)).toBeCloseTo(Number(originalTotal) - 20.1);
   demoReset();
   expect(localStorage.getItem("rm-control-demo-v1")).toBeNull();
-  expect(demoRecords(empty, 0).records).toHaveLength(0);
+  expect(demoRecords(empty, 0).records).toHaveLength(40);
 });
 
 it("distingue datas de inclusão e recebimento", () => {
@@ -38,13 +39,13 @@ it("distingue datas de inclusão e recebimento", () => {
   demoSave("history");
   expect(
     demoRecords(
-      { ...empty, from_date: "2026-01-01", date_field: "received" },
+      { ...empty, from_date: "2026-01-01", to_date: "2026-01-31", date_field: "received" },
       0,
     ).records.map((r) => r.code),
   ).toEqual(["90002"]);
   expect(
     demoRecords(
-      { ...empty, from_date: "2026-01-01", date_field: "included" },
+      { ...empty, from_date: "2026-01-01", to_date: "2026-01-31", date_field: "included" },
       0,
     ).records.map((r) => r.code),
   ).toEqual(["90001"]);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { Occurrence } from "../domain/types";
+import { statusLabel, type Occurrence } from "../domain/types";
 import { useWorkspace } from "../hooks/workspace";
 import { QueryState } from "./QueryState";
 
@@ -18,8 +18,8 @@ export function TicketHistory({record}: {record: Occurrence}) {
     {query.data?.events.length===0 && <p>Nenhuma alteração registrada.</p>}
     <ol className="stack">{query.data?.events.map((event,index)=><li key={index}>
       <strong>{actions[event.action]??event.action}</strong>
-      <small>{new Date(event.created_at.endsWith("Z")||/[+-]\d\d:\d\d$/.test(event.created_at)?event.created_at:event.created_at+"Z").toLocaleString("pt-BR")} · {event.subject===identity?.subject?"Você":event.subject}</small>
-      {event.previous_status!==event.next_status&&<p>{event.previous_status??"Sem status"} → {event.next_status??"Sem status"}</p>}
+      <small>{new Date(event.created_at.endsWith("Z")||/[+-]\d\d:\d\d$/.test(event.created_at)?event.created_at:event.created_at+"Z").toLocaleString("pt-BR")} · {event.subject===identity?.subject?"Você":"Equipe de recebimento"}</small>
+      {event.previous_status!==event.next_status&&<p>{event.previous_status ? statusLabel(event.previous_status) : "Sem status"} → {event.next_status ? statusLabel(event.next_status) : "Sem status"}</p>}
       {event.details?.fields?.length ? <p>Campos: {event.details.fields.map(field=>fields[field]??field).join(", ")}</p>:null}
       {event.details?.revision && <small>Revisão {event.details.revision}</small>}
     </li>)}</ol>

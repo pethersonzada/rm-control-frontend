@@ -214,8 +214,9 @@ export function api(
       method: "PUT", body: JSON.stringify({...ticket, revision}),
     }),
     exportWorkbook: (filters: Filters, signal?: AbortSignal) => {
-      const {from_date, to_date, include_tests, ...remaining} = filters;
+      const {from_date, to_date, include_tests, queue, ...remaining} = filters;
       const params = new URLSearchParams({...remaining, include_tests: String(include_tests)});
+      if (queue) params.set("queue", queue);
       if (from_date) params.set("from_date", from_date);
       if (to_date) params.set("to_date", to_date);
       return request<Blob>("/reports/chamados.xlsx?" + params, {signal}, true);
@@ -241,12 +242,13 @@ export function api(
       return identity;
     },
     records: async (filters: Filters, cursor: number, signal?: AbortSignal) => {
-      const { from_date, to_date, include_tests, ...remaining } = filters;
+      const { from_date, to_date, include_tests, queue, ...remaining } = filters;
       const params = new URLSearchParams({
         ...remaining,
         include_tests: String(include_tests),
         cursor: String(cursor),
       });
+      if (queue) params.set("queue", queue);
       if (from_date) params.set("from_date", from_date);
       if (to_date) params.set("to_date", to_date);
       const data = await request<RecordPage>("/occurrences?" + params, {
@@ -263,8 +265,8 @@ export function api(
       }
       return data;
     },
-    summary: async (signal?: AbortSignal) => {
-      const data = await request<Summary>("/summary", { signal });
+    summary: async (signal?: AbortSignal, store?: string) => {
+      const data = await request<Summary>("/summary" + (store ? "?store=" + encodeURIComponent(store) : ""), { signal });
       if (
         !Number.isSafeInteger(data.occurrences) ||
         !Number.isSafeInteger(data.items_without_value) ||

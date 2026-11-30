@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
 import type { ImportState, Occurrence, Preview } from "../domain/types";
 import { useWorkspace } from "../hooks/workspace";
-import { ApiError } from "../services/api";
+import { ApiError, demo } from "../services/api";
 import {
   demoPreview,
   demoSave,
@@ -20,8 +20,10 @@ export function ImportPage() {
   const [scenario, setScenario] = useState<Scenario>("list");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [part, setPart] = useState(0);
+  const [mappingStep, setMappingStep] = useState(false);
+  const previewHeading = useRef<HTMLHeadingElement>(null);
   const [editing, setEditing] = useState(false);
-  const [source, setSource] = useState<"text" | "workbook">("text");
+  const [source, setSource] = useState<"text" | "workbook" | "sample">(demo ? "sample" : "text");
   const [busy, setBusy] = useState<"analyze" | "save" | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [mapping, setMapping] = useState<Record<string,string>>({});
@@ -34,6 +36,7 @@ export function ImportPage() {
   const batch = useRef("");
 
   useEffect(() => () => active.current?.abort(), []);
+  useEffect(() => { if (preview) previewHeading.current?.focus(); }, [Boolean(preview)]);
 
   function clear() {
     setPreview(null);
@@ -47,6 +50,7 @@ export function ImportPage() {
     clear();
     form.current?.reset();
     setFile(null);
+    setMappingStep(false);
     setMapping({});
     sent.current = false;
   }
@@ -54,8 +58,17 @@ export function ImportPage() {
   async function analyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || sent.current) return;
+    if (source === "workbook" && !mappingStep) {
+      if (!file || file.size === 0 || file.size > 21_000_000) {
+        setError("Selecione um arquivo XLSX de até 21 MB.");
+        return;
+      }
+      setMappingStep(true);
+      setError("");
+      return;
+    }
     clear();
-    if (!remote) {
+    if (!remote || source === "sample") {
       setPreview(demoPreview(scenario));
       return;
     }
@@ -118,11 +131,11 @@ export function ImportPage() {
   async function confirm() {
     if (!preview || preview.blocked || !preview.records.length || saving.current) return;
     saving.current = true;
-    sent.current = Boolean(remote);
+    sent.current = Boolean(remote && source !== "sample");
     setBusy("save");
     setError("");
     try {
-      const result = remote
+      const result = remote && source !== "sample"
         ? await remote.confirm(preview.records, batch.current)
         : demoSave(scenario);
       await client.invalidateQueries();
@@ -139,10 +152,15 @@ export function ImportPage() {
 
   return (
     <>
-      <h1>Importar dados</h1>
-      <form ref={form} className="panel stack" onSubmit={analyze}>
+      <h1>Importar planilha</h1>
+      {source === "workbook" && <nav aria-label="Etapas da importação"><ol className="ticket-steps">
+        {["Enviar","Mapear","Revisar","Confirmar","Resumo"].map((label,index) => (
+          <li key={label} aria-current={index === (notice && !preview ? 4 : preview ? editing ? 3 : 2 : mappingStep ? 1 : 0) ? "step" : undefined}>{label}</li>
+        ))}
+      </ol></nav>}
+      <form ref={form} className="panel stack" onSubmit={analyze} hidden={source === "workbook" && Boolean(preview)}>
         <fieldset disabled={busy !== null || sent.current}>
-          {!remote ? (
+          {(!remote || source === "sample") && (
             <>
               <label htmlFor="scenario">Cenário de importação</label>
               <select
@@ -160,7 +178,8 @@ export function ImportPage() {
                 ))}
               </select>
             </>
-          ) : (
+          )}
+          {remote && (
             <>
               <label htmlFor="source">Origem dos dados</label>
               <select
@@ -171,10 +190,11 @@ export function ImportPage() {
                   discard();
                 }}
               >
-                <option value="text">Colar dados do sistema</option>
+                {!demo && <option value="text">Colar dados do sistema</option>}
+                {demo && <option value="sample">Cenário de exemplo</option>}
                 <option value="workbook">Histórico XLSX</option>
               </select>
-              {source === "text" ? (
+              {source === "text" && (
                 <>
                   <label htmlFor="clipboard">
                     Listagem e detalhes copiados
@@ -202,8 +222,10 @@ export function ImportPage() {
                   <label htmlFor="target-store">Loja do chamado detalhado (opcional)</label>
                   <select id="target-store" name="target_store" onChange={clear}><option value="">Detectar na listagem</option>{identity?.stores.map(s=><option key={s}>{s}</option>)}</select>
                 </>
-              ) : (
+              )}
+              {source === "workbook" && (
                 <>
+                  <div hidden={mappingStep}>
                   <label htmlFor="workbook">Planilha XLSX de até 21 MB</label>
                   <input
                     type="file"
@@ -215,6 +237,8 @@ export function ImportPage() {
                       clear();
                     }}
                   />
+                  </div>
+                  <div className="stack" hidden={!mappingStep}>
                   <label htmlFor="sheet">
                     Nome da aba, se houver mais de uma aba compatível
                   </label>
@@ -230,6 +254,7 @@ export function ImportPage() {
                     <input type="checkbox" name="partial" onChange={clear} />
                     Excluir chamados com conflito e importar as linhas válidas
                   </label>
+                  </div>
                 </>
               )}
             </>
@@ -237,8 +262,9 @@ export function ImportPage() {
         </fieldset>
         <div className="actions">
           <button className="primary" disabled={busy !== null || sent.current}>
-            Analisar dados
+            {source === "workbook" && !mappingStep ? "Continuar para mapeamento" : "Analisar dados"}
           </button>
+          {source === "workbook" && mappingStep && !busy && <button type="button" onClick={() => setMappingStep(false)}>Voltar ao arquivo</button>}
           <button type="button" disabled={busy !== null} onClick={()=>{if(!sent.current||window.confirm("A gravação anterior pode ter sido concluída. Confira os chamados antes de abrir outro lote. Descartar a prévia?"))discard();}}>Limpar importação</button>
           {busy === "analyze" && (
             <button
@@ -258,7 +284,7 @@ export function ImportPage() {
             {notice}
           </p>
         )}
-        {error && (
+        {!preview && error && (
           <p role="alert" className="error">
             {error}
           </p>
@@ -266,7 +292,7 @@ export function ImportPage() {
       </form>
       {preview && (
         <section className="panel stack" aria-label="Prévia">
-          <h2>Conferência da importação</h2>
+          <h2 ref={previewHeading} tabIndex={-1}>Conferência da importação</h2>
           <p>
             {preview.records.length} chamado(s) reconhecido(s)
             {preview.sheet ? ` na aba ${preview.sheet}` : ""}.
@@ -296,7 +322,7 @@ export function ImportPage() {
           <RecordTable
             records={preview.records.slice(part * 50, (part + 1) * 50)}
             classifications={preview.classifications}
-            onEdit={remote && !preview.blocked && !busy && !sent.current ? edit : undefined}
+            onEdit={remote && source !== "sample" && !preview.blocked && !busy && !sent.current ? edit : undefined}
           />
           {preview.records.length > 50 && (
             <div className="actions">
@@ -312,7 +338,7 @@ export function ImportPage() {
               <span>Página {part + 1}</span>
             </div>
           )}
-          {remote && !preview.blocked && (
+          {remote && source !== "sample" && !preview.blocked && (
             <label className="checkbox">
               <input
                 type="checkbox"
@@ -323,6 +349,7 @@ export function ImportPage() {
               Revisei a prévia e autorizo a gravação
             </label>
           )}
+          {error && <p role="alert" className="error">{error}</p>}
           <div className="actions">
             <button
               className="primary"
@@ -331,11 +358,12 @@ export function ImportPage() {
                 busy !== null ||
                 Boolean(preview.blocked) ||
                 !preview.records.length ||
-                Boolean(remote && !editing)
+                Boolean(remote && source !== "sample" && !editing)
               }
             >
               {busy === "save" ? "Gravando…" : sent.current ? "Reenviar confirmação" : "Confirmar importação"}
             </button>
+            {source === "workbook" && !sent.current && <button type="button" disabled={busy !== null} onClick={clear}>Voltar ao mapeamento</button>}
             <button disabled={busy !== null} onClick={()=>{if(!sent.current||window.confirm("A confirmação anterior pode ter sido gravada. Descartar?"))discard();}}>Cancelar importação</button>
           </div>
         </section>

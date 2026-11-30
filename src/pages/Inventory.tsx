@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { money } from "../domain/money";
 import type { InventoryResult, InventoryRequest } from "../domain/types";
 import { useWorkspace } from "../hooks/workspace";
+import { demo } from "../services/api";
 import { demoInventory, demoInventoryInput } from "../services/demo";
 
 function parseLines(text: string): InventoryRequest["items"] {
@@ -45,7 +46,7 @@ export function Inventory() {
     try {
       const data = new FormData(event.currentTarget);
       setResult(
-        remote
+        remote && !demo
           ? await remote.reconcile({
               destination: String(data.get("store")),
               items: parseLines(String(data.get("inventory"))),
@@ -64,7 +65,7 @@ export function Inventory() {
       <h1>Inventários</h1>
       <form className="panel stack" onSubmit={reconcile}>
         <h2>Conferência de divergências</h2>
-        {remote ? (
+        {remote && !demo ? (
           <>
             <label htmlFor="inventory-store">Loja</label>
             <select name="store" id="inventory-store" required>

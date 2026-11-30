@@ -15,3 +15,9 @@ createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </QueryClientProvider>,
 );
+
+if (import.meta.env.PROD && import.meta.env.MODE === "demo" && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/demo-offline.js").catch(() => {
+    // The local dataset still works when the browser blocks service workers.
+  });
+}

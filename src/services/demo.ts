@@ -10,10 +10,40 @@ import {
 
 const storageKey = "rm-control-demo-v2";
 const legacyKey = "rm-control-demo-v1";
+export const demoStores = [
+  {code:"11", name:"Loja Ipê Azul", active:true},
+  {code:"12", name:"Loja Lago de Vidro", active:true},
+  {code:"13", name:"Loja Pedra Lunar", active:true},
+];
+
+const demoTicketKey = "rm-demo-tickets";
+const seed: Occurrence[] = Array.from({length: 40}, (_, index) => {
+  const date = `${String(1 + index % 27).padStart(2,"0")}/11/2026`;
+  const quantity = 1 + index % 4;
+  const unitValue = 350 + index * 25;
+  return {
+    code: String(91001 + index), destination: demoStores[index % 3].code, origin: "CD Fictício",
+    load: String(20000 + index), reason: ["FALTA", "SOBRA", "AVARIA"][Math.floor(index / 3) % 3],
+    status: ["PENDENTE", "AGU. ANALISE", "EM ANALISE", "APROVADO", "REPROVADO", "CANCELADO", "AGU. RECONFERENCIA"][index % 7],
+    received_at: index % 13 === 0 ? null : date, included_at: date, revision: 1,
+    items: [{code: String(701 + index), description: `Produto sintético ${index + 1}`, quantity: String(quantity),
+      package: "CX", total: index % 6 === 0 ? null : (unitValue * quantity / 100).toFixed(2)}],
+  };
+});
+
+export function readDemoTickets(): Occurrence[] {
+  const value = localStorage.getItem(demoTicketKey);
+  return value ? JSON.parse(value) : seed;
+}
+
+export function writeDemoTickets(records: Occurrence[]) {
+  localStorage.setItem(demoTicketKey, JSON.stringify(records));
+}
+
 const primary: Occurrence = {
   code: "90001",
   origin: "001-CD EXEMPLO",
-  destination: "002-LOJA EXEMPLO",
+  destination: "11",
   load: "100001",
   reason: "FALTA",
   included_at: "01/01/2026 10:00:00",
@@ -104,18 +134,22 @@ export function demoSave(scenario: Scenario) {
 export function demoReset() {
   localStorage.removeItem(legacyKey);
   localStorage.removeItem(storageKey);
+  for (const key of Object.keys(localStorage)) if (key.startsWith("rm-demo-")) localStorage.removeItem(key);
 }
 
 function records() {
   const values = selected();
+  const saved = readDemoTickets();
   return [
+    ...saved,
     values.includes("details")
       ? detailed
       : values.includes("list")
         ? primary
         : null,
     values.includes("history") ? historical : null,
-  ].filter((item): item is Occurrence => item !== null);
+  ].filter((item): item is Occurrence => item !== null).filter((row, index, rows) =>
+    rows.findIndex(other => other.code === row.code && other.destination === row.destination) === index);
 }
 
 function matchesDate(record: Occurrence, filters: Filters) {
@@ -135,6 +169,9 @@ export function demoRecords(filters: Filters, cursor: number) {
   const search = filters.search.trim().toLocaleLowerCase("pt-BR");
   const result = records().filter(
     (record) =>
+      (filters.queue !== "overdue") &&
+      (filters.queue !== "pending" && filters.queue !== "oldest" || pending.has(record.status)) &&
+      (filters.queue !== "missing" || record.items.some(item => item.total === null)) &&
       (!filters.status || record.status === filters.status) &&
       (!filters.reason || record.reason === filters.reason) &&
       matchesDate(record, filters) &&
@@ -143,16 +180,20 @@ export function demoRecords(filters: Filters, cursor: number) {
         record.code,
         record.load,
         record.destination,
+        demoStores.find(store => store.code === record.destination)?.name ?? "",
         record.reason,
         ...record.items.flatMap((item) => [item.code, item.description]),
       ].some((value) => value.toLocaleLowerCase("pt-BR").includes(search)),
   );
-  if (filters.order === "code_desc") result.reverse();
+  if (filters.queue === "oldest") {
+    const dateKey = (record: Occurrence) => record.received_at?.split(" ")[0].split("/").reverse().join("-") ?? "9999-12-31";
+    result.sort((a, b) => dateKey(a).localeCompare(dateKey(b)) || a.code.localeCompare(b.code));
+  } else if (filters.order === "code_desc") result.reverse();
   return { records: result.slice(cursor), next_cursor: null };
 }
 
-export function demoSummary() {
-  const source = records();
+export function demoSummary(store?: string) {
+  const source = records().filter(record => !store || record.destination === store);
   const totals = { FALTA: 0n, SOBRA: 0n, AVARIA: 0n };
   let missing = 0;
   const counts: Record<string, number> = {};
@@ -160,12 +201,13 @@ export function demoSummary() {
     counts[record.status] = (counts[record.status] || 0) + 1;
     for (const item of record.items) {
       if (item.total === null) missing++;
-      else totals[record.reason as keyof typeof totals] += exact(item.total);
+      else if (Object.hasOwn(totals,record.reason)) totals[record.reason as keyof typeof totals] += exact(item.total);
     }
   }
   return {
     occurrences: source.length,
     items_without_value: missing,
+    tickets_without_value: source.filter(record => record.items.some(item => item.total === null)).length,
     status_counts: counts,
     totals_by_reason: Object.fromEntries(
       Object.entries(totals).map(([reason, value]) => [reason, decimal(value)]),

@@ -1,13 +1,14 @@
 import { lazy, Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { Identity } from "./domain/types";
 import { WorkspaceContext } from "./hooks/workspace";
 import { Dashboard } from "./pages/Dashboard";
 import { ImportPage } from "./pages/Import";
 import { Inventory } from "./pages/Inventory";
 import { Records } from "./pages/Records";
-import { type api, demo } from "./services/api";
+import { api, demo } from "./services/api";
+import { demoIdentity, demoOperations } from "./services/demoOperations";
 import { demoReset } from "./services/demo";
 
 const FirebaseGate =
@@ -22,21 +23,20 @@ const Catalog = lazy(() => import("./pages/Catalog"));
 const NewTicket = lazy(() => import("./pages/Tickets"));
 
 const pages = [
-  ["/", "Visão geral"],
+  ["/", "Hoje"],
   ["/chamados", "Chamados"],
-  ["/importar", "Importar dados"],
-  ["/inventarios", "Inventários"],
+  ["/importar", "Importar planilha"],
   ["/fornecedores", "Fornecedores conferidos"],
-  ["/usuarios", "Usuários"],
-  ["/lojas", "Lojas"],
-  ["/catalogo", "Catálogo"],
-  ["/configuracoes", "Configurações"],
 ];
 
+const demoSession = demo ? {
+  remote: {...api(() => ""), ...demoOperations},
+  identity: demoIdentity,
+} : undefined;
 type Session = { remote: ReturnType<typeof api>; identity: Identity };
 
 export function App() {
-  if (demo || !FirebaseGate) return <Workspace session={null} />;
+  if (demo || !FirebaseGate) return <Workspace session={demoSession!} />;
   return (
     <Suspense fallback={<main role="status">Preparando autenticação…</main>}>
       <FirebaseGate>
@@ -63,6 +63,8 @@ function Workspace({
   refresh?: () => void;
 }) {
   const client = useQueryClient();
+  const { pathname, search } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
@@ -76,7 +78,7 @@ function Workspace({
       demoReset();
       setRevision((value) => value + 1);
       void client.invalidateQueries();
-      setNotice("Demonstração limpa.");
+      setNotice("Demonstração restaurada.");
     } catch {
       setError("O navegador não permitiu limpar o armazenamento.");
     }
@@ -95,25 +97,35 @@ function Workspace({
             <img className="brand-logo" src="/logo-mono-com-nome.png" alt="RM Control" />
             <small>Operações logísticas</small>
           </div>
-          <nav aria-label="Navegação principal">
+          <button className="nav-toggle" aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(open => !open)}>Menu</button>
+          <nav id="workspace-navigation" data-open={menuOpen} aria-label="Navegação principal">
             {pages
               .filter(
                 ([path]) =>
-                  (path !== "/importar" || canImport) &&
-                  (path !== "/usuarios" || canAdmin) &&
-                  (path !== "/fornecedores" || !demo) &&
-                  ((path !== "/lojas" && path !== "/catalogo" && path !== "/configuracoes") || canManageStores),
+                  path !== "/importar" || canImport,
               )
               .map(([path, label]) => (
-                <NavLink key={path} to={path} end className="nav-link">
+                <NavLink key={path} to={path} end className="nav-link" onClick={() => setMenuOpen(false)}>
                   {label}
                 </NavLink>
               ))}
+            <details className="management-nav">
+              <summary>Gestão</summary>
+              {[
+                ["/inventarios","Inventários",true],
+                ["/usuarios","Usuários",canAdmin],
+                ["/lojas","Lojas",canManageStores],
+                ["/catalogo","Catálogo",canManageStores],
+                ["/configuracoes","Configurações",canManageStores],
+              ].filter(([, , allowed]) => allowed).map(([path,label]) =>
+                <NavLink key={String(path)} to={String(path)} className="nav-link" onClick={() => setMenuOpen(false)}>{label}</NavLink>
+              )}
+            </details>
           </nav>
           <div className="aside-bottom">
             {demo ? (
               <button className="secondary" onClick={resetDemo}>
-                Limpar demonstração
+                Restaurar demonstração
               </button>
             ) : (
               <button className="secondary" onClick={logout}>
@@ -124,19 +136,12 @@ function Workspace({
         </aside>
         <main id="conteudo" tabIndex={-1}>
           <header className="workspace-header">
-            <span>
-              {demo ? "Demonstração" : session?.identity.organization}
-            </span>
-            {session && (
-              <span>
-                {session.identity.subject} · {session.identity.role}
-              </span>
-            )}
+            <span>{demo ? "Demonstração" : {admin:"Administrador",importer:"Operador",viewer:"Visualizador"}[session!.identity.role]}</span>
+            {canImport && <Link className="primary new-ticket" to="/chamados/novo">Novo chamado</Link>}
           </header>
           {demo && (
             <p className="demo-notice">
-              Use os cenários sintéticos. O progresso fica neste navegador e
-              pode ser limpo a qualquer momento.
+              Dados fictícios. As alterações ficam neste navegador.
             </p>
           )}
           {notice && (
@@ -150,11 +155,11 @@ function Workspace({
             </p>
           )}
           <Routes key={revision}>
-            <Route path="/" element={<Dashboard canImport={canImport} />} />
-            <Route path="/chamados" element={<Records />} />
-            <Route path="/chamados/novo" element={!demo && canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/chamados" element={<Records key={pathname + search} />} />
+            <Route path="/chamados/novo" element={canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />
             <Route path="/configuracoes" element={canManageStores ? <Suspense fallback={<p role="status">Carregando configurações…</p>}><Settings /></Suspense> : <Navigate to="/" replace />} />
-            <Route path="/fornecedores" element={!demo && session ? <Suspense fallback={<p role="status">Carregando conferências…</p>}><Suppliers /></Suspense> : <Navigate to="/" replace />} />
+            <Route path="/fornecedores" element={session ? <Suspense fallback={<p role="status">Carregando conferências…</p>}><Suppliers /></Suspense> : <Navigate to="/" replace />} />
             <Route path="/catalogo" element={canManageStores ? <Suspense fallback={<p role="status">Carregando catálogo…</p>}><Catalog /></Suspense> : <Navigate to="/" replace />} />
             <Route path="/lojas" element={canManageStores ? <Suspense fallback={<p role="status">Carregando lojas…</p>}><Stores refresh={refresh ?? (() => {})} /></Suspense> : <Navigate to="/" replace />} />
             <Route

@@ -1,8 +1,8 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { FinancialReview } from "./FinancialReview";
 import { TicketHistory } from "./TicketHistory";
 import { money } from "../domain/money";
-import { statuses, type Occurrence, type Preview } from "../domain/types";
+import { statuses, statusLabel, pending, type Occurrence, type Preview } from "../domain/types";
 
 export function RecordTable({
   records,
@@ -11,6 +11,8 @@ export function RecordTable({
   onNativeEdit,
   classifications,
   showHistory = false,
+  sidePanel = false,
+  storeNames = {},
 }: {
   records: Occurrence[];
   onStatus?: (record: Occurrence, status: string) => Promise<void>;
@@ -18,8 +20,15 @@ export function RecordTable({
   onNativeEdit?: (record: Occurrence) => void;
   classifications?: Preview["classifications"];
   showHistory?: boolean;
+  sidePanel?: boolean;
+  storeNames?: Record<string, string>;
 }) {
   const [open, setOpen] = useState("");
+  const opener = useRef<HTMLButtonElement>(null);
+  function closeDetails() {
+    setOpen("");
+    requestAnimationFrame(() => opener.current?.focus());
+  }
   if (!records.length)
     return <p className="empty">Nenhum chamado encontrado.</p>;
 
@@ -54,21 +63,22 @@ export function RecordTable({
                     <button
                       className="link-button"
                       aria-expanded={expanded}
-                      onClick={() => setOpen(expanded ? "" : key)}
+                      aria-haspopup={sidePanel ? "dialog" : undefined}
+                      onClick={event => { opener.current = event.currentTarget; setOpen(expanded ? "" : key); }}
                     >
                       {record.external_code || (record.revision ? 'RM ' + record.code.slice(-10) : record.code)}
                     </button>
                     {classification && <small className={"import-state "+classification}>{({new:"Novo",updated:"Alteração",unchanged:"Sem alterações",conflicts:"Conflito"})[classification]}</small>}
                   </td>
                   <td>
-                    {record.destination}
+                    {storeNames[record.destination] ?? record.destination}
                     <small>{record.load || "—"}</small>
                   </td>
                   <td>{record.reason || "—"}</td>
                   <td>{record.included_at || "—"}</td>
                   <td>{record.received_at || "—"}</td>
                   <td>
-                    <span className="status">{record.status}</span>
+                    <span className="status" data-tone={pending.has(record.status) ? "pending" : record.status === "APROVADO" ? "approved" : "closed"}>{statusLabel(record.status)}</span>
                     {record.is_test && <small>Teste</small>}
                     {record.due_at && (
                       <small>
@@ -82,7 +92,8 @@ export function RecordTable({
                 {expanded && (
                   <tr>
                     <td colSpan={7}>
-                      <div className="record-details">
+                      <RecordDetails title={record.external_code || (record.revision ? "RM " + record.code.slice(-10) : record.code)}
+                        sidePanel={sidePanel} close={closeDetails}>
                         <p>
                           Origem {record.origin || "—"} · BDV{" "}
                           {record.bdv || "—"} · Notas{" "}
@@ -128,7 +139,7 @@ export function RecordTable({
                             </label>
                           </div>
                         )}
-                        {record.revision && <p className="muted">ID RM: <code className="user-uid">{record.code}</code></p>}
+                        {record.revision && <details><summary>Detalhes técnicos</summary><code className="user-uid">{record.code}</code></details>}
                         {onNativeEdit && record.revision && <button onClick={()=>onNativeEdit(record)}>Editar chamado</button>}
                         {onStatus && (
                           <StatusForm record={record} save={onStatus} />
@@ -147,7 +158,7 @@ export function RecordTable({
                           ))}
                         </ul>
                         {showHistory && <><FinancialReview key={"finance"+key} record={record}/><TicketHistory key={key} record={record}/></>}
-                      </div>
+                      </RecordDetails>
                     </td>
                   </tr>
                 )}
@@ -158,6 +169,22 @@ export function RecordTable({
       </table>
     </div>
   );
+}
+
+function RecordDetails({title, sidePanel, close, children}: {title:string; sidePanel:boolean; close:()=>void; children:ReactNode}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  if (!sidePanel) return <div className="record-details">{children}</div>;
+  return <dialog ref={ref} aria-label={`Chamado ${title}`} className="record-drawer" onCancel={event => {
+    event.preventDefault(); close();
+  }}>
+    <div className="page-heading"><h2>Chamado {title}</h2><button onClick={close}>Fechar</button></div>
+    <div className="record-details">{children}</div>
+  </dialog>;
 }
 
 function StatusForm({
@@ -197,7 +224,7 @@ function StatusForm({
         {statuses
           .filter((value) => value !== record.status)
           .map((value) => (
-            <option key={value}>{value}</option>
+            <option key={value} value={value}>{statusLabel(value)}</option>
           ))}
       </select>
       <button disabled={!status || busy}>Salvar status</button>

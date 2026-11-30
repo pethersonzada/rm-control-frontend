@@ -1,22 +1,25 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { useDeferredValue, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { TicketForm } from "./Tickets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
 import { QueryState } from "../components/QueryState";
 import { downloadReport } from "../domain/report";
-import { statuses, type Filters, type Occurrence } from "../domain/types";
+import { queueLabels, statusLabel, statuses, type Queue, type Filters, type Occurrence } from "../domain/types";
 import { useWorkspace } from "../hooks/workspace";
 import { demoRecords } from "../services/demo";
 
 export function Records() {
   const { remote, identity } = useWorkspace();
   const client = useQueryClient();
-  const [search, setSearch] = useState("");
+  const [params, setParams] = useSearchParams();
+  const requestedQueue = params.get("fila");
+  const queue = requestedQueue && Object.hasOwn(queueLabels, requestedQueue) ? requestedQueue as Queue : undefined;
+  const [search, setSearch] = useState(params.get("buscar") ?? "");
   const [editing, setEditing] = useState<Occurrence | null>(null);
   const delayed = useDeferredValue(search);
   const [status, setStatus] = useState("");
-  const [store, setStore] = useState("");
+  const [store, setStore] = useState(params.get("loja") ?? "");
   const [reason, setReason] = useState("");
   const [dateField, setDateField] = useState<Filters["date_field"]>("included");
   const [from, setFrom] = useState("");
@@ -28,6 +31,7 @@ export function Records() {
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState("");
   const filters: Filters = {
+    queue,
     search: delayed.trim(),
     status,
     store,
@@ -51,6 +55,8 @@ export function Records() {
         ? remote.records(filters, cursor, signal)
         : Promise.resolve(demoRecords(filters, cursor)),
   });
+  const stores = useQuery({queryKey:["stores"], enabled:Boolean(remote), queryFn:({signal}) => remote!.stores(signal)});
+  const names = Object.fromEntries((stores.data ?? []).map(store => [store.code, store.name]));
   const data = query.data?.records || [];
 
   async function exportCsv() {
@@ -99,8 +105,13 @@ export function Records() {
   if (editing) return <TicketForm record={editing} onCancel={()=>setEditing(null)}/>;
   return (
     <>
-      <div className="page-heading"><h1>Chamados</h1>{remote && identity?.role !== "viewer" && <Link className="primary" to="/chamados/novo">Novo chamado</Link>}</div>
+      <div className="page-heading"><h1>Chamados</h1></div>
       <section className="panel stack" aria-label="Consulta de chamados">
+        {queue && <div className="actions"><strong>{queueLabels[queue]}</strong><button type="button" onClick={() => {
+          params.delete("fila");
+          setParams(params);
+          setCursors([0]);
+        }}>Remover filtro da fila</button></div>}
         <div className="filter-grid">
           <label>
             Pesquisar
@@ -116,7 +127,7 @@ export function Records() {
           </label>
           <label>
             Status
-            <select
+            <select aria-label="Status"
               value={status}
               onChange={(event) => {
                 setCursors([0]);
@@ -125,7 +136,7 @@ export function Records() {
             >
               <option value="">Todos</option>
               {statuses.map((item) => (
-                <option key={item}>{item}</option>
+                <option key={item} value={item}>{statusLabel(item)}</option>
               ))}
             </select>
           </label>
@@ -141,7 +152,7 @@ export function Records() {
               >
                 <option value="">Todas do meu perfil</option>
                 {identity.stores.map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>{names[item] ?? item}</option>
                 ))}
               </select>
             </label>
@@ -160,7 +171,7 @@ export function Records() {
             </select>
           </label>
         </div>
-        <div className="filter-grid">
+        <details className="additional-filters"><summary>Mais filtros</summary><div className="filter-grid">
           <label>
             Motivo
             <select
@@ -225,6 +236,7 @@ export function Records() {
             Incluir chamados de teste
           </label>
         )}
+        </details>
         {invalidDates && (
           <p className="error" role="alert">
             A data inicial precisa ser anterior ou igual à final.
@@ -261,6 +273,8 @@ export function Records() {
             <RecordTable
               records={data}
               showHistory={Boolean(remote)}
+              sidePanel
+              storeNames={names}
               onNativeEdit={remote && identity?.role !== "viewer" ? setEditing : undefined}
               onStatus={
                 remote && identity?.role !== "viewer"
@@ -272,6 +286,7 @@ export function Records() {
                   : undefined
               }
             />
+            {!data.length && identity?.role !== "viewer" && <Link to="/chamados/novo">Criar chamado</Link>}
             <div className="actions">
               <button
                 disabled={cursors.length === 1}
