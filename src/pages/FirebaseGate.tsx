@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   onAuthStateChanged,
+  sendEmailVerification,
   signOut,
   type Auth,
   type User,
@@ -161,12 +162,22 @@ export default function FirebaseGate({
               {error}
             </p>
           )}
-          <div className="access-uid">
-            <strong>UID da conta</strong>
+          {user.email && <p>{user.email}</p>}
+          <details className="access-uid">
+            <summary>Detalhes técnicos</summary>
             <code className="user-uid">{user.uid}</code>
-          </div>
+          </details>
           {requestNotice && <p role="status" className="notice">{requestNotice}</p>}
           <div className="access-actions">
+            {user.email && !user.emailVerified && <button disabled={requesting} onClick={async () => {
+              setRequesting(true);
+              try {
+                await sendEmailVerification(user);
+                setRequestNotice("Link enviado. Confirme o e-mail e depois clique em Solicitar acesso.");
+              } catch {
+                setRequestNotice("Não foi possível enviar o link. Aguarde e tente novamente.");
+              } finally { setRequesting(false); }
+            }}>Enviar link de confirmação</button>}
             <button disabled={requesting} onClick={async () => {
               setRequesting(true); setRequestNotice("");
               try {
@@ -175,6 +186,7 @@ export default function FirebaseGate({
                   if (auth.currentUser?.uid !== current.uid) throw new ApiError(401);
                   return current.getIdToken(force);
                 });
+                if (!current.emailVerified) await current.getIdToken(true);
                 const response = await remote.requestAccess();
                 if (auth.currentUser?.uid === current.uid) setRequestNotice(response.status === "pending" ? "Solicitação enviada. Aguarde a aprovação." : response.status === "approved" ? "Conta vinculada. Verifique o acesso novamente." : "Solicitação recusada ou conta desativada. Consulte o administrador.");
               } catch (caught) { setRequestNotice((caught as Error).message); }

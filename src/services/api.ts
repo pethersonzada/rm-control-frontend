@@ -205,7 +205,7 @@ export function api(
     },
     saveProduct: (product: CatalogProduct) => request<CatalogProduct>('/admin/catalog',{method:'PUT',body:JSON.stringify(product)}),
     stores: (signal?: AbortSignal) => request<Store[]>("/stores", { signal }),
-    saveStore: (store: Store) => request<Store>("/admin/stores", { method: "PUT", body: JSON.stringify(store) }),
+    saveStore: (store: Store, previousCode?: string) => request<Store>("/admin/stores", { method: "PUT", body: JSON.stringify({...store, previous_code: previousCode, create_only: previousCode === undefined}) }),
     requestAccess: () => request<{ status: string }>("/access/request", { method: "POST" }),
     accessRequests: (signal?: AbortSignal) => request<AccessRequest[]>("/admin/access-requests", { signal }),
     rejectAccess: (uid: string) => request<{status: string}>("/admin/access-requests/" + encodeURIComponent(uid) + "/reject", { method: "POST" }),

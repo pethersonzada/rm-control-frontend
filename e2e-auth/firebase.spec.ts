@@ -156,6 +156,8 @@ test("entra, renova, restaura sessão, sai e bloqueia UID não autorizado", asyn
   await expect(page.getByRole("alert")).toHaveText(
     "Conta sem autorização para acessar o RM Control.",
   );
+  await expect(page.getByText(account.localId)).toBeHidden();
+  await page.locator("summary").filter({hasText:"Detalhes técnicos"}).click();
   await expect(page.getByText(account.localId)).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
 });
@@ -239,6 +241,8 @@ test("cadastra conta e mantém a área operacional bloqueada até liberação", 
   await expect(
     page.getByRole("heading", { name: "Acesso pendente" }),
   ).toBeVisible();
+  await expect(page.getByText(account.localId)).toBeHidden();
+  await page.locator("summary").filter({hasText:"Detalhes técnicos"}).click();
   await expect(page.getByText(account.localId)).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
   expect(signups).toBe(1);

@@ -51,7 +51,7 @@ export default function Users() {
         <QueryState loading={requests.isPending} error={requests.error} retry={() => void requests.refetch()} />
         {requests.data?.length === 0 && <p>Nenhuma solicitação pendente.</p>}
         {requests.data?.map(r => <div key={r.uid} className="panel stack">
-          <strong>{r.email || r.name || "Solicitação sem identidade disponível"}</strong>
+          <strong>{r.email || r.name || "E-mail ainda não verificado"}</strong>
           <details><summary>Detalhes técnicos</summary><code className="user-uid">{r.uid}</code></details>
           <div className="actions">
             <button onClick={() => {save.reset(); setDraft({...empty, uid:r.uid,email:r.email,name:r.name}); setSelected(false); setFromQueue(true);}}>Definir permissões</button>
@@ -96,7 +96,7 @@ export default function Users() {
       </section>
       <form className="panel stack" onSubmit={submit}>
         <h2>{selected ? "Editar vínculo" : fromQueue ? "Liberar acesso" : "Configurar acesso técnico"}</h2>
-        {(selected || fromQueue) && <p>{draft.email || draft.name || "Confirme a identidade nos detalhes técnicos."}</p>}
+        {(selected || fromQueue) && <p>{draft.email || draft.name || "Peça à pessoa que confirme o e-mail e envie a solicitação novamente. Se já conferiu a identidade por outro meio, veja os detalhes técnicos."}</p>}
         <details><summary>Detalhes técnicos</summary>
         <label htmlFor="member-uid">UID no Firebase</label>
         <input

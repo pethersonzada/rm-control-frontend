@@ -47,7 +47,7 @@ signer=crypt.RSASigner.from_string(key.private_bytes(serialization.Encoding.PEM,
 firebase_auth.certificates=lambda:{"qa":cert.public_bytes(serialization.Encoding.PEM)}
 timestamp=int(time.time())
 def issue(uid):
-    return firebase_auth.jwt.encode(signer,{"sub":uid,"user_id":uid,"iss":f"https://securetoken.google.com/{project}","aud":project,"auth_time":timestamp-2,"iat":timestamp-1,"exp":timestamp+3600}).decode()
+    return firebase_auth.jwt.encode(signer,{"sub":uid,"user_id":uid,"email":uid.removeprefix("qa-")+"@example.invalid","email_verified":True,"iss":f"https://securetoken.google.com/{project}","aud":project,"auth_time":timestamp-2,"iat":timestamp-1,"exp":timestamp+3600}).decode()
 (out/"tokens.json").write_text(json.dumps({"owner":issue("qa-owner"),"operator":issue("qa-operator")}))
 book=Workbook(write_only=True)
 sheet=book.create_sheet("Sintética")

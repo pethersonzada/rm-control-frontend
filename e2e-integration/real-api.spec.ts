@@ -33,6 +33,7 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await page.getByRole("button",{name:"Salvar loja"}).click();
     await expect(page.getByRole("cell",{name:"Loja integração"})).toBeVisible();
     await openWorkspace(page,"Usuários");
+    await expect(page.getByText("operator@example.invalid",{exact:true})).toBeVisible();
     await page.getByRole("button",{name:"Definir permissões"}).click();
     await page.getByLabel("Perfil").selectOption("importer");
     await page.getByLabel("Loja integração").check();
@@ -86,6 +87,23 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await expect(operator.getByRole("heading",{name:"Conferência da importação"})).toBeVisible();
     await operator.getByRole("button",{name:"Cancelar importação"}).click();
     const persisted=await request.get(api+"/occurrences",{headers:{Authorization:"Bearer "+tokens.operator}});
-    expect((await persisted.json()).records).toHaveLength(1);
+    const original = (await persisted.json()).records;
+    expect(original).toHaveLength(1);
+    await openWorkspace(page,"Lojas");
+    const store = page.getByRole("row").filter({hasText:"Loja integração"});
+    await store.getByRole("button",{name:"Editar",exact:true}).click();
+    await page.getByLabel("Código da loja").fill("19");
+    page.once("dialog",dialog=>dialog.accept());
+    await page.getByRole("button",{name:"Salvar loja"}).click();
+    await expect(store.getByRole("cell",{name:"19",exact:true})).toBeVisible();
+    const scopeHeaders = {Authorization:"Bearer "+tokens.operator};
+    const old = await request.get(api+"/occurrences?store=7",{headers:scopeHeaders});
+    expect(old.status()).toBe(403);
+    const moved = await request.get(api+"/occurrences?store=19",{headers:scopeHeaders});
+    expect((await moved.json()).records[0].code).toBe(original[0].code);
+    const history = await request.get(api+"/occurrences/"+original[0].code+"/history?store=19",{headers:scopeHeaders});
+    expect((await history.json()).events[0].action).toBe("ticket.create");
+    const suppliers = await request.get(api+"/supplier-checks?store=19",{headers:scopeHeaders});
+    expect((await suppliers.json()).records[0].supplier_name).toBe("Fornecedor integração");
   }finally{await operatorContext.close();}
 });
