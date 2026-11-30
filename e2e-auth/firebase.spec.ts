@@ -1,3 +1,4 @@
+import { openMenu, openWorkspace } from "../e2e/workspace";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -130,17 +131,18 @@ test("entra, renova, restaura sessão, sai e bloqueia UID não autorizado", asyn
   await expect(page.getByRole("alert")).toContainText("Muitas requisições");
   await retry.click();
   await expect(
-    page.getByRole("heading", { name: "Visão geral" }),
+    page.getByRole("heading", { name: "Hoje" }),
   ).toBeVisible();
   expect(renewal).toBe(1);
   await expect(page.getByRole("link", { name: "Usuários" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Importar dados" })).toHaveCount(
+  await expect(page.getByRole("link", { name: "Importar planilha" })).toHaveCount(
     0,
   );
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Visão geral" }),
+    page.getByRole("heading", { name: "Hoje" }),
   ).toBeVisible();
+  await openMenu(page);
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(
     page.getByRole("button", { name: "Entrar", exact: true }),
@@ -350,25 +352,25 @@ test("administrador cria loja, aprova conta, registra chamado e gera XLSX", asyn
   await page.getByLabel("E-mail",{exact:true}).fill(account.email);
   await page.getByLabel("Senha",{exact:true}).fill("senha-sintetica");
   await page.getByRole("button",{name:"Entrar",exact:true}).click();
-  await page.getByRole("link",{name:"Lojas",exact:true}).click();
+  await openWorkspace(page,"Lojas");
   await page.getByLabel("Código da loja").fill("7");
   await page.getByLabel("Nome da loja").fill("Loja QA");
   await page.getByRole("button",{name:"Salvar loja"}).click();
   await expect(page.getByRole("cell",{name:"Loja QA"})).toBeVisible();
-  await page.getByRole("link",{name:"Usuários"}).click();
+  await openWorkspace(page,"Usuários");
   await page.getByRole("button",{name:"Definir permissões"}).click();
   await page.getByLabel("Perfil").selectOption("importer");
-  await page.getByLabel("7 · Loja QA").check();
+  await page.getByLabel("Loja QA").check();
   await page.getByRole("button",{name:"Salvar permissões"}).click();
   await expect(page.getByText("Nenhuma solicitação pendente.")).toBeVisible();
-  await page.getByRole("link",{name:"Catálogo",exact:true}).click();
+  await openWorkspace(page,"Catálogo");
   await page.getByLabel("PLU",{exact:true}).fill("000123");
   await page.getByLabel("Descrição",{exact:true}).fill("Produto QA");
   await page.getByLabel("Embalagem",{exact:true}).fill("CX");
   await page.getByLabel("Referência conferida").fill("Catálogo sintético");
   await page.getByRole("button",{name:"Salvar produto"}).click();
   await expect(page.getByRole("cell",{name:"Produto QA"})).toBeVisible();
-  await page.getByRole("link",{name:"Importar dados"}).click();
+  await openWorkspace(page,"Importar planilha");
   await page.getByLabel("Listagem e detalhes copiados").fill("Amostra sintética");
   await page.getByRole("button",{name:"Analisar dados"}).click();
   await expect(page.getByText("Novos",{exact:true})).toBeVisible();
@@ -376,24 +378,28 @@ test("administrador cria loja, aprova conta, registra chamado e gera XLSX", asyn
   await page.getByRole("button",{name:"Confirmar importação"}).click();
   await expect(page.getByText("1 chamado(s) salvo(s).")).toBeVisible();
   await expect(page.getByLabel("Listagem e detalhes copiados")).toHaveValue("");
-  await page.getByRole("link",{name:"Chamados",exact:true}).click();
+  await openWorkspace(page,"Chamados");
   await page.getByRole("link",{name:"Novo chamado"}).click();
   await page.getByLabel("Loja",{exact:true}).selectOption("7");
   await page.getByLabel("Data de recebimento").fill("2026-11-25");
   await page.getByLabel("Tipo de divergência").selectOption("FALTA");
+    await page.getByRole("button",{name:"Continuar"}).click();
   await page.getByLabel("PLU",{exact:true}).fill("000123");
   await page.getByRole("button",{name:"Buscar PLU no catálogo"}).click();
   await expect(page.getByLabel("Descrição",{exact:true})).toHaveValue("Produto QA");
   await expect(page.getByLabel("Embalagem / volume")).toHaveValue("CX");
   await page.getByLabel("Quantidade divergente").fill("2");
   await page.getByLabel("Valor total informado (R$)").fill("12,34");
-  await page.getByRole("button",{name:"Salvar chamado"}).click();
+  await page.getByRole("button",{name:"Continuar"}).click();
+    await page.getByRole("button",{name:"Continuar"}).click();
+    await page.getByRole("button",{name:"Salvar chamado"}).click();
   await expect(page.getByRole("heading",{name:"Chamado registrado"})).toBeVisible();
   await page.getByRole("button",{name:"Voltar aos chamados"}).click();
   await expect(page.getByText("1 chamado(s) nesta página.")).toBeVisible();
   await page.getByRole("button",{name:/RM 0000000001/}).click();
   await expect(page.getByRole("heading",{name:"Histórico do chamado"})).toBeVisible();
   await expect(page.getByText("Chamado criado",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Fechar",exact:true}).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button",{name:"Gerar planilha Excel"}).click();
   expect((await download).suggestedFilename()).toBe("rm-control-chamados.xlsx");

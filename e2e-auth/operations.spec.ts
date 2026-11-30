@@ -1,3 +1,4 @@
+import { openWorkspace } from "../e2e/workspace";
 import {expect,test} from "@playwright/test";
 
 test("registra fornecedores, corrige, cancela, exporta e configura referências",async({page})=>{
@@ -52,7 +53,7 @@ test("registra fornecedores, corrige, cancela, exporta e configura referências"
   await page.getByLabel("E-mail",{exact:true}).fill(account.email);
   await page.getByLabel("Senha",{exact:true}).fill("senha-sintetica");
   await page.getByRole("button",{name:"Entrar",exact:true}).click();
-  await page.getByRole("link",{name:"Fornecedores conferidos"}).click();
+  await openWorkspace(page,"Fornecedores conferidos");
   await page.getByLabel("Código do fornecedor").fill("00042");
   await page.getByLabel("Fornecedor",{exact:true}).fill("Fornecedor QA");
   await page.getByLabel("Conferente",{exact:true}).fill("Conferente A");
@@ -80,7 +81,7 @@ test("registra fornecedores, corrige, cancela, exporta e configura referências"
   await page.getByLabel("Incluir canceladas").check();
   await page.getByRole("button",{name:"Aplicar filtros"}).click();
   await expect(page.getByRole("cell",{name:"Cancelado",exact:true})).toBeVisible();
-  await page.getByRole("link",{name:"Configurações",exact:true}).click();
+  await openWorkspace(page,"Configurações");
   await page.getByLabel("Ativar cálculo de prazo").check();
   await page.getByLabel("Dias úteis").fill("3");
   await page.getByLabel("Referência da regra validada").fill("Regra QA");
@@ -96,7 +97,7 @@ test("registra fornecedores, corrige, cancela, exporta e configura referências"
   await expect(page.getByText("Referência registrada.",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Consultar diagnóstico"}).click();
   await expect(page.getByText("Requisições lentas",{exact:true})).toBeVisible();
-  await page.getByRole("link",{name:"Chamados",exact:true}).click();
+  await openWorkspace(page,"Chamados");
   await page.getByRole("button",{name:"90001",exact:true}).click();
   await page.getByRole("button",{name:"Conferência financeira",exact:true}).click();
   await page.getByLabel("Aprovado (R$)").fill("12,34");

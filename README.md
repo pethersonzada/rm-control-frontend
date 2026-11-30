@@ -2,9 +2,11 @@
 
 Painel proprietário de ocorrências logísticas, importação, indicadores financeiros e conferência de inventário.
 
-## Demonstração pública
+## Demo local no navegador
 
-O build de demonstração (npm run build:demo) usa cenários sintéticos de listagem, detalhamento e histórico. O navegador guarda somente os identificadores dos cenários selecionados. A ação **Limpar demonstração** apaga o progresso e o armazenamento usado pela versão anterior. A demo usa uma política de conteúdo que bloqueia conexões da página e a saúde em `/api/health` é um arquivo estático. URLs geradas de preview permanecem protegidas pela Vercel.
+O build `npm run build:demo` abre o painel Hoje com 40 chamados e três lojas fictícias. Após o primeiro carregamento completo em HTTPS ou localhost, o service worker permite reabrir a demo sem rede. Os dados ficam no navegador e **Restaurar demonstração** repõe a amostra local. Use apenas planilhas sintéticas e selecione uma das três lojas do exemplo. A aprovação de acesso na demo também é simulada.
+
+O modo autenticado usa outra configuração de API e mantém Firebase. O [plano de separação de ambientes](https://github.com/pethersonzada/rm-control-backend/blob/main/docs/separacao-ambientes.md) descreve bancos, credenciais e origens independentes.
 
 ## Desenvolvimento
 
@@ -47,7 +49,7 @@ Software proprietário. Consulte [LICENSE](LICENSE).
 
 ## Fluxo principal
 
-A área **Chamados** permite abertura e edição nativas, com produtos, notas, dados de recebimento e número externo opcional. O botão **Gerar planilha Excel** baixa um XLSX do banco com os filtros selecionados. O histórico é exibido ao expandir a ocorrência. Não há integração de abertura oficial no D-Supply. O modelo do relatório precisa de aceite do responsável.
+A área **Chamados** permite abertura e edição nativas, com produtos, notas, dados de recebimento e número externo opcional. O botão **Gerar planilha Excel** baixa um XLSX do banco com os filtros selecionados. O histórico fica no painel lateral do chamado. Não há integração de abertura oficial no D-Supply. O modelo do relatório precisa de aceite do responsável.
 
 O menu **Lojas** permite criar, editar e desativar unidades pelo administrador responsável. O menu **Usuários** gerencia os vínculos, fila de pendências e escopo. **Catálogo** cadastra referências explicitamente conferidas; o formulário do chamado permite buscar PLU para preencher campos vazios sem inferir valores ou converter embalagens.
 
