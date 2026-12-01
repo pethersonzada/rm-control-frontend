@@ -473,3 +473,9 @@ a,.link-button { color:#1d4ed8; }
   .store-context { font-size:0; gap:0; flex:1; }
   .store-context select { width:100%; }
 }
+.field-error { color:#8d2633; font-size:.8rem; }
+[aria-invalid="true"] { border-color:#a73a43; }
+.supplier-workspace { display:grid; grid-template-columns:minmax(265px, 1fr) minmax(0,2fr); gap:14px; align-items:start; }
+.supplier-workspace>p { grid-column:1/-1; grid-row:1; }
+.supplier-workspace>section:only-child { grid-column:1/-1; }
+@media(max-width:1000px) { .supplier-workspace { grid-template-columns:minmax(0,1fr); } }

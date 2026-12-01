@@ -27,6 +27,8 @@ export function ImportPage() {
   const [busy, setBusy] = useState<"analyze" | "save" | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [mapping, setMapping] = useState<Record<string,string>>({});
+  const [sheets,setSheets] = useState<Record<string,string[]>>({});
+  const [sheet,setSheet] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const saving = useRef(false);
   const sent = useRef(false);
@@ -63,7 +65,19 @@ export function ImportPage() {
         setError("Selecione um arquivo XLSX de até 21 MB.");
         return;
       }
-      setMappingStep(true);
+      setBusy("analyze");
+      try {
+        const {Workbook} = await import("exceljs");
+        const workbook = new Workbook();
+        await workbook.xlsx.load(await file.arrayBuffer());
+        const headers = Object.fromEntries(workbook.worksheets.map(tab => {
+          const titles:string[] = [];
+          tab.getRow(1).eachCell(cell => { if (cell.text.trim()) titles.push(cell.text.trim()); });
+          return [tab.name, [...new Set(titles)]];
+        }));
+        setSheets(headers); setSheet(""); setMapping({}); setMappingStep(true);
+      } catch { setError("Não foi possível ler a planilha XLSX."); return; }
+      finally { setBusy(null); }
       setError("");
       return;
     }
@@ -242,14 +256,15 @@ export function ImportPage() {
                   <label htmlFor="sheet">
                     Nome da aba, se houver mais de uma aba compatível
                   </label>
-                  <input
-                    id="sheet"
-                    name="sheet"
-                    maxLength={31}
-                    onChange={clear}
-                  />
+                  <select id="sheet" name="sheet" value={sheet} onChange={e=>{setSheet(e.target.value);setMapping({});clear();}}>
+                    <option value="">Detectar automaticamente</option>
+                    {Object.keys(sheets).map(name=><option key={name}>{name}</option>)}
+                  </select>
                   {file && <p className="muted">{file.name} · {(file.size/1_000_000).toFixed(2)} MB</p>}
-                  <details><summary>Mapear cabeçalhos diferentes (opcional)</summary><p className="muted">Informe o título exato da sua planilha somente para colunas que têm outro nome.</p><div className="filter-grid">{columns.map(column=><label key={column}>{column}<input value={mapping[column]??""} maxLength={200} onChange={e=>{setMapping({...mapping,[column]:e.target.value});clear();}}/></label>)}</div></details>
+                  <details><summary>Mapear cabeçalhos diferentes (opcional)</summary><p className="muted">Selecione o título da sua planilha somente para colunas que têm outro nome.</p><div className="filter-grid">{columns.map(column=><label key={column}>{column}<select value={mapping[column]??""} onChange={e=>{setMapping({...mapping,[column]:e.target.value});clear();}}>
+                    <option value="">Detectar automaticamente</option>
+                    {(sheet ? sheets[sheet] : [...new Set(Object.values(sheets).flat())]).map(title=><option key={title}>{title}</option>)}
+                  </select></label>)}</div></details>
                   <label className="checkbox">
                     <input type="checkbox" name="partial" onChange={clear} />
                     Excluir chamados com conflito e importar as linhas válidas
@@ -260,7 +275,7 @@ export function ImportPage() {
             </>
           )}
         </fieldset>
-        <div className="actions">
+        <div className="actions wizard-actions">
           <button className="primary" disabled={busy !== null || sent.current}>
             {source === "workbook" && !mappingStep ? "Continuar para mapeamento" : "Analisar dados"}
           </button>

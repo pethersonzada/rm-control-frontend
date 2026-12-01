@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { TicketForm } from "./Tickets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
@@ -58,13 +58,24 @@ export function Records() {
   const stores = useQuery({queryKey:["stores"], enabled:Boolean(remote), queryFn:({signal}) => remote!.stores(signal)});
   const names = Object.fromEntries((stores.data ?? []).map(store => [store.code, store.name]));
   const data = query.data?.records || [];
-  const advancedFilters = [
-    reason ? "Motivo: " + {FALTA:"Falta", SOBRA:"Sobra", AVARIA:"Avaria"}[reason as "FALTA" | "SOBRA" | "AVARIA"] : "",
-    from ? "De " + from.split("-").reverse().join("/") : "",
-    to ? "Até " + to.split("-").reverse().join("/") : "",
-    includeTests ? "Inclui chamados de teste" : "",
-  ].filter(Boolean);
-
+  const searchBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+          !(event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable],dialog"))) {
+        event.preventDefault();
+        searchBox.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
+  const advancedFilters: [string, () => void][] = [
+    [search, () => setSearch("")], [statusLabel(status), () => setStatus("")],
+    [names[store] || store, () => setStore("")], [reason, () => setReason("")],
+    [from && "De " + from, () => setFrom("")], [to && "Até " + to, () => setTo("")],
+    [includeTests ? "Inclui chamados de teste" : "", () => setIncludeTests(false)],
+  ];
   async function exportCsv() {
     setError("");
     setExporting(true);
@@ -122,9 +133,10 @@ export function Records() {
           <label>
             Pesquisar
             <input
+              ref={searchBox} aria-keyshortcuts="/"
               value={search}
               maxLength={100}
-              placeholder="Chamado, carga ou PLU"
+              placeholder="Chamado, carga ou PLU  ·  /"
               onChange={(event) => {
                 setCursors([0]);
                 setSearch(event.target.value);
@@ -177,8 +189,8 @@ export function Records() {
             </select>
           </label>
         </div>
-        {advancedFilters.length > 0 && <ul className="active-filters" aria-label="Filtros avançados ativos">
-          {advancedFilters.map(filter => <li key={filter}>{filter}</li>)}
+        {advancedFilters.some(([label]) => label) && <ul className="active-filters" aria-label="Filtros avançados ativos">
+          {advancedFilters.map(([label,remove], index) => label && <li key={index}><button aria-label={"Remover filtro " + label} onClick={() => { remove(); setCursors([0]); }}>{label} ×</button></li>)}
         </ul>}
         <details className="additional-filters"><summary>Mais filtros</summary><div className="filter-grid">
           <label>
@@ -252,7 +264,7 @@ export function Records() {
           </p>
         )}
         <div className="actions">
-          {remote && <button className="primary" disabled={invalidDates||exporting} onClick={()=>void exportXlsx()}>Gerar planilha Excel</button>}
+          {remote && <button className="secondary" aria-label="Gerar planilha Excel" disabled={invalidDates||exporting} onClick={()=>void exportXlsx()}>Exportar Excel (.xlsx)</button>}
           <button
             className="secondary"
             onClick={() => void exportCsv()}

@@ -51,7 +51,7 @@ export default function Users() {
         <QueryState loading={requests.isPending} error={requests.error} retry={() => void requests.refetch()} />
         {requests.data?.length === 0 && <p>Nenhuma solicitação pendente.</p>}
         {requests.data?.map(r => <div key={r.uid} className="panel stack">
-          <strong>{r.email || r.name || "E-mail ainda não verificado"}</strong>
+          <strong>{r.name || r.email || "E-mail ainda não verificado"}</strong>{r.name && r.email && <small>{r.email}</small>}
           <details><summary>Detalhes técnicos</summary><code className="user-uid">{r.uid}</code></details>
           <div className="actions">
             <button onClick={() => {save.reset(); setDraft({...empty, uid:r.uid,email:r.email,name:r.name}); setSelected(false); setFromQueue(true);}}>Definir permissões</button>

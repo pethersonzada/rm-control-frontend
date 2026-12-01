@@ -104,6 +104,7 @@ export default function Suppliers(){
   return <>
     <h1>Fornecedores conferidos</h1>
     <p className="muted">Registre somente conferências realizadas. Cada entrega pode ter um registro próprio. O nome do conferente pode ser diferente da pessoa que registra.</p>
+    <div className="supplier-workspace">
     {writable&&<form className="panel stack" onSubmit={submit}>
       <h2>{editing?"Corrigir conferência de "+editing.supplier_name:"Nova conferência"}</h2>
       <QueryState loading={stores.isPending} error={stores.error} retry={()=>void stores.refetch()}/>
@@ -136,7 +137,7 @@ export default function Suppliers(){
         </div>
         <div className="actions"><button>Aplicar filtros</button><button type="button" onClick={()=>{setFilters(emptyFilters);setApplied(emptyFilters);setCursors([0]);setHistory(null);}}>Limpar filtros</button></div>
       </form>
-      <div className="actions"><button className="primary" disabled={exporting||list.isPending} onClick={()=>void exportFile()}>{exporting?"Gerando…":"Gerar Excel de fornecedores"}</button>{exporting&&<button onClick={()=>downloadController.current?.abort()}>Cancelar download</button>}</div>
+      <div className="actions"><button className="secondary" disabled={exporting||list.isPending} onClick={()=>void exportFile()}>{exporting?"Gerando…":"Gerar Excel de fornecedores"}</button>{exporting&&<button onClick={()=>downloadController.current?.abort()}>Cancelar download</button>}</div>
       <QueryState loading={list.isPending} error={list.error} retry={()=>void list.refetch()}/>
       {list.data&&<dl className="metrics"><div><dt>Conferências realizadas no filtro</dt><dd>{list.data.completed}</dd></div>{applied.include_cancelled&&<div><dt>Canceladas</dt><dd>{list.data.cancelled}</dd></div>}</dl>}
       {list.data?.records.length===0&&<p>Nenhuma conferência encontrada.</p>}
@@ -146,6 +147,7 @@ export default function Suppliers(){
       </tr>)}</tbody></table></div>
       <div className="actions"><button disabled={cursors.length===1} onClick={()=>setCursors(c=>c.slice(0,-1))}>Anterior</button><button disabled={list.data?.next_cursor==null} onClick={()=>{if(list.data?.next_cursor!=null)setCursors(c=>[...c,list.data!.next_cursor!]);}}>Próxima</button></div>
     </section>
+    </div>
     {history&&<History key={history.id} row={history} onClose={()=>setHistory(null)}/>}
   </>;
 }

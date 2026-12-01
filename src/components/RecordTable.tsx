@@ -49,6 +49,7 @@ export function RecordTable({
             <th scope="col">Recebimento</th>
             <th scope="col">Status</th>
             <th scope="col">Itens</th>
+            {sidePanel && <th scope="col" className="money">Valor por item</th>}
           </tr>
         </thead>
         <tbody>
@@ -88,10 +89,12 @@ export function RecordTable({
                     )}
                   </td>
                   <td>{record.items.length}</td>
+                  {sidePanel && <td className="money">{record.items.map((item,index) =>
+                    <div key={index}>{item.total == null ? <em>Sem valor</em> : money(item.total)}</div>)}</td>}
                 </tr>
                 {expanded && (
                   <tr>
-                    <td colSpan={7}>
+                    <td colSpan={sidePanel ? 8 : 7}>
                       <RecordDetails title={record.external_code || (record.revision ? "RM " + record.code.slice(-10) : record.code)}
                         sidePanel={sidePanel} close={closeDetails}>
                         <p>

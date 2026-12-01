@@ -33,6 +33,7 @@ export function Dashboard({store}: {store:string}) {
     queryKey: ["dashboard-queue", store, selected],
     queryFn: ({signal}) => remote ? remote.records({...oldest, store, queue:selected}, 0, signal) : Promise.resolve(demoRecords({...oldest, store, queue:selected}, 0)),
   });
+  const visibleRecords = selected === "oldest" ? queue.data?.records.slice(0,5) : queue.data?.records;
   const pendingCount = Object.entries(summary?.status_counts ?? {}).reduce(
     (sum, [status, count]) => pending.has(status) ? sum + count : sum, 0,
   );
@@ -74,7 +75,7 @@ export function Dashboard({store}: {store:string}) {
               ) : (
                 <div className="queue-scroll" role="region" aria-label="Fila prioritária" tabIndex={0}><table className="today-table">
                   <thead><tr><th scope="col">Chamado</th><th scope="col">Loja</th><th scope="col">Status</th><th scope="col">Recebimento</th></tr></thead>
-                  <tbody>{queue.data.records.map(record => (
+                  <tbody>{visibleRecords?.map(record => (
                     <tr key={JSON.stringify([record.destination, record.code])}>
                       <td><Link to={location({buscar:record.external_code || record.code, loja:record.destination})}>
                         {record.external_code || (record.revision ? "RM " + record.code.slice(-10) : record.code)}
@@ -84,7 +85,7 @@ export function Dashboard({store}: {store:string}) {
                       <td>{record.received_at ?? "Sem data"}</td>
                     </tr>
                   ))}</tbody>
-                </table><small>{queue.data.records.length} chamado(s) nesta página.</small></div>
+                </table><small>{visibleRecords?.length} chamado(s) nesta página.</small></div>
               ))}
             </section>
             {remote && !summary.deadline_counts && <small>Calendário operacional sem configuração.</small>}

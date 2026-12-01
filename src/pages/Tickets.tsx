@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -55,10 +56,12 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
   const stepTitle = useRef<HTMLHeadingElement>(null);
   const activeStep = useRef<HTMLElement>(null);
   const initial = useRef(draft);
+  const [savedNotice,setSavedNotice] = useState("");
+  const [invalid,setInvalid] = useState<HTMLInputElement | HTMLSelectElement | null>(null);
   const [draftError,setDraftError] = useState(false);
   function persist(sent = sentPayload.current) {
     if (!draftEntry) return;
-    try { localStorage.setItem(draftEntry, JSON.stringify({draft, key:key.current, sent})); }
+    try { localStorage.setItem(draftEntry, JSON.stringify({draft, key:key.current, sent})); setDraftError(false); return true; }
     catch { setDraftError(true); }
   }
   useEffect(() => {
@@ -93,7 +96,11 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
     setError("");
     if (step < 3) {
       for (const field of activeStep.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input,select") ?? []) {
-        if (!field.reportValidity()) return;
+        if (!field.checkValidity()) {
+          field.setAttribute("aria-invalid","true");
+          field.setAttribute("aria-describedby","ticket-field-error");
+          setInvalid(field); field.focus(); return;
+        }
       }
       setStep(step + 1);
       return;
@@ -135,7 +142,8 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
       {["Recebimento","Produtos","Notas","Revisão"].map((label,index) => <li key={label} aria-current={step===index?"step":undefined}>{label}</li>)}
     </ol></nav>
     {draftError && <p role="status">O navegador não conseguiu guardar o rascunho.</p>}
-    <form className="stack" noValidate onSubmit={submit}>
+    {invalid && createPortal(<small className="field-error" id="ticket-field-error" role="alert">{invalid.validationMessage}</small>, invalid.parentElement!)}
+    <form className="stack" onInput={() => { if (invalid) { invalid.removeAttribute("aria-invalid"); invalid.removeAttribute("aria-describedby"); setInvalid(null); } setSavedNotice(""); }} noValidate onSubmit={submit}>
       {step === 0 && <section ref={activeStep} className="panel stack">
         <h2 ref={stepTitle} tabIndex={-1}>Recebimento</h2>
         <QueryState loading={stores.isPending} error={stores.error} retry={()=>void stores.refetch()}/>
@@ -184,7 +192,8 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
         <p>{draft.invoices.length ? draft.invoices.map(invoice => invoice.number + "/" + invoice.series).join(", ") : "Nenhuma nota fiscal incluída."}</p>
       </section>}
       {error&&<p role="alert" className="error">{error}</p>}
-      <div className="actions"><button className="primary" disabled={busy||stores.isPending||(!record&&!options.length)}>{busy?"Salvando…":step < 3 ? "Continuar" : record?"Salvar alterações":"Salvar chamado"}</button>{step > 0 && <button type="button" onClick={() => setStep(step-1)} disabled={busy}>Etapa anterior</button>}<button type="button" onClick={onCancel} disabled={busy}>Sair do formulário</button></div>
+      {savedNotice && <p role="status">{savedNotice}</p>}
+      <div className="actions wizard-actions">{draftEntry && <button type="button" disabled={busy} onClick={() => {if (persist()) setSavedNotice("Rascunho salvo neste navegador.");}}>Salvar rascunho</button>}<button className="primary" disabled={busy||stores.isPending||(!record&&!options.length)}>{busy?"Salvando…":step < 3 ? "Continuar" : record?"Salvar alterações":"Salvar chamado"}</button>{step > 0 && <button type="button" onClick={() => setStep(step-1)} disabled={busy}>Etapa anterior</button>}<button type="button" onClick={onCancel} disabled={busy}>Sair do formulário</button></div>
     </form>
   </>;
 }
