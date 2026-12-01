@@ -146,7 +146,7 @@ function Workspace({
           <header className="workspace-header">
             {pathname === "/" && <label className="store-context"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M9 20v-6h6v6"/></svg>Loja
               <select value={store} onChange={event => setStore(event.target.value)}>
-                <option value="">Todas as minhas lojas</option>
+                <option value="">Todas as lojas</option>
                 {stores.data?.filter(item => item.active).map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select>
             </label>}
@@ -171,7 +171,7 @@ function Workspace({
             </p>
           )}
           <Routes key={revision}>
-            <Route path="/" element={<Dashboard store={store} />} />
+            <Route path="/" element={<Dashboard key={store} store={store} />} />
             <Route path="/chamados" element={<Records key={pathname + search} />} />
             <Route path="/chamados/novo" element={canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />
             <Route path="/configuracoes" element={canManageStores ? <Suspense fallback={<p role="status">Carregando configurações…</p>}><Settings /></Suspense> : <Navigate to="/" replace />} />
