@@ -27,7 +27,7 @@ test("importa cenários, filtra, exporta, concilia e restaura dados somente no n
   await page.getByRole("textbox", {name:"Pesquisar"}).fill("100001");
   await expect(page.getByRole("button", {name:"90002"})).toHaveCount(0);
   await page.getByRole("button", {name:"90001"}).click();
-  await expect(page.getByText(/R\$ 20,10/)).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(/R\$ 20,10/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", {name:"90001"})).toBeFocused();
   const [download] = await Promise.all([
