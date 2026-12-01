@@ -71,7 +71,7 @@ export function Dashboard({store}: {store:string}) {
               </div>
               <QueryState loading={queue.isPending} error={queue.error} retry={() => void queue.refetch()} />
               {queue.data && (queue.data.records.length === 0 ? (
-                <p>Nenhum chamado pendente. <Link to="/chamados">Consultar chamados</Link></p>
+                <p>Nenhum chamado neste filtro. <Link to="/chamados">Consultar chamados</Link></p>
               ) : (
                 <div className="queue-scroll" role="region" aria-label="Fila prioritária" tabIndex={0}><table className="today-table">
                   <thead><tr><th scope="col">Chamado</th><th scope="col">Loja</th><th scope="col">Status</th><th scope="col">Recebimento</th></tr></thead>
@@ -81,7 +81,7 @@ export function Dashboard({store}: {store:string}) {
                         {record.external_code || (record.revision ? "RM " + record.code.slice(-10) : record.code)}
                       </Link></td>
                       <td>{stores.data?.find(option => option.code === record.destination)?.name ?? record.destination}</td>
-                      <td><span className="status">{statusLabel(record.status)}</span></td>
+                      <td><span className="status" data-tone={pending.has(record.status) ? "pending" : record.status === "APROVADO" ? "approved" : "closed"}>{statusLabel(record.status)}</span></td>
                       <td>{record.received_at ?? "Sem data"}</td>
                     </tr>
                   ))}</tbody>

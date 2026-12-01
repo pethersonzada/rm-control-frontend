@@ -59,7 +59,11 @@ export function RecordTable({
             const classification = classifications?.find(c=>c.code===record.code&&c.destination===record.destination)?.state;
             return (
               <Fragment key={key}>
-                <tr>
+                <tr className={sidePanel ? "selectable-row" : undefined} onClick={sidePanel ? event => {
+                  if (event.target instanceof Element && !event.target.closest("button,a,input,select") && !window.getSelection()?.toString()) {
+                    event.currentTarget.querySelector<HTMLButtonElement>(".link-button")?.click();
+                  }
+                } : undefined}>
                   <td>
                     <button
                       className="link-button"

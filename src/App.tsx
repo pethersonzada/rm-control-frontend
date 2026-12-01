@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { Identity } from "./domain/types";
@@ -64,6 +64,7 @@ function Workspace({
 }) {
   const client = useQueryClient();
   const { pathname, search } = useLocation();
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -95,12 +96,16 @@ function Workspace({
         <a href="#conteudo" className="skip-link">
           Ir para o conteúdo
         </a>
-        <aside>
+        <aside onKeyDown={event => {
+          if (event.key === "Escape" && menuOpen) {setMenuOpen(false);menuButton.current?.focus();}
+        }} onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+        }}>
           <div className="brand">
             <img className="brand-logo" src="/logo-mono-com-nome.png" alt="RM Control" />
 
           </div>
-          <button className="nav-toggle" aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(open => !open)}>Menu</button>
+          <button ref={menuButton} className="nav-toggle" aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(open => !open)}>Menu</button>
           <nav id="workspace-navigation" data-open={menuOpen} aria-label="Navegação principal">
             {pages
               .filter(
@@ -109,7 +114,7 @@ function Workspace({
               )
               .map(([path, label]) => (
                 <NavLink key={path} to={path} end className="nav-link" onClick={() => setMenuOpen(false)}>
-                  {label}
+                  {label === "Fornecedores conferidos" ? <>Fornecedores<span className="sr-only"> conferidos</span></> : label}
                 </NavLink>
               ))}
             <details className="management-nav">
@@ -139,7 +144,7 @@ function Workspace({
         </aside>
         <main id="conteudo" tabIndex={-1}>
           <header className="workspace-header">
-            {pathname === "/" && <label className="store-context">Loja
+            {pathname === "/" && <label className="store-context"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M9 20v-6h6v6"/></svg>Loja
               <select value={store} onChange={event => setStore(event.target.value)}>
                 <option value="">Todas as minhas lojas</option>
                 {stores.data?.filter(item => item.active).map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
