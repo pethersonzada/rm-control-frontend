@@ -357,3 +357,6 @@
 .access .access-text-button{color:#11554f}
 .access-field input,.access button{border-radius:6px}
 @media(max-width:760px){.access-shell{border-radius:0;box-shadow:none}.access{background:#fff}}
+.access { background:#f4f6f8; }
+.access-shell { border:1px solid #e2e8f0; border-radius:8px; box-shadow:none; }
+.access-art { display:none; }
