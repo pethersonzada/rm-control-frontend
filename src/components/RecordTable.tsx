@@ -139,7 +139,7 @@ export function RecordTable({
                             </label>
                           </div>
                         )}
-                        {record.revision && <details><summary>Detalhes técnicos</summary><code className="user-uid">{record.code}</code></details>}
+
                         {onNativeEdit && record.revision && <button onClick={()=>onNativeEdit(record)}>Editar chamado</button>}
                         {onStatus && (
                           <StatusForm record={record} save={onStatus} />
@@ -148,7 +148,7 @@ export function RecordTable({
                           {record.items.map((item, index) => (
                             <li key={index}>
                               {item.code} · {item.description} · {item.quantity}{" "}
-                              {item.package} · {money(item.total)}
+                              {item.package} · <span className="money">{item.total == null ? <em>Sem valor</em> : money(item.total)}</span>
                               {item.unit_value != null && (
                                 <small>
                                   Valor unitário {money(item.unit_value)}

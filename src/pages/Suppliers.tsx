@@ -20,7 +20,7 @@ function History({row,onClose}:{row:SupplierCheck;onClose:()=>void}){
   const cursor=cursors.at(-1)??0;
   const q=useQuery({queryKey:["supplier-history",row.id,cursor],queryFn:({signal})=>remote!.supplierHistory(row.id,cursor,signal)});
   return <section className="panel stack" aria-label="Histórico da conferência">
-    <div className="page-heading"><h2>Histórico da conferência {row.id}</h2><button onClick={onClose}>Fechar histórico</button></div>
+    <div className="page-heading"><h2>Histórico de {row.supplier_name}</h2><button onClick={onClose}>Fechar histórico</button></div>
     <QueryState loading={q.isPending} error={q.error} retry={()=>void q.refetch()}/>
     <ol className="stack">{q.data?.events.map((event,i)=><li key={i}>
       <strong>{event.action==="create"?"Registrada":event.action==="cancel"?"Cancelada":"Corrigida"}</strong>
@@ -105,7 +105,7 @@ export default function Suppliers(){
     <h1>Fornecedores conferidos</h1>
     <p className="muted">Registre somente conferências realizadas. Cada entrega pode ter um registro próprio. O nome do conferente pode ser diferente da pessoa que registra.</p>
     {writable&&<form className="panel stack" onSubmit={submit}>
-      <h2>{editing?"Corrigir conferência "+editing.id:"Nova conferência"}</h2>
+      <h2>{editing?"Corrigir conferência de "+editing.supplier_name:"Nova conferência"}</h2>
       <QueryState loading={stores.isPending} error={stores.error} retry={()=>void stores.refetch()}/>
       <fieldset disabled={busy||uncertain} className="filter-grid">
         <label>Loja<select aria-label="Loja da conferência" required disabled={!!editing} value={draft.store} onChange={e=>set("store",e.target.value)}><option value="">Selecione</option>{options.map(s=><option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}</select></label>
@@ -142,7 +142,7 @@ export default function Suppliers(){
       {list.data?.records.length===0&&<p>Nenhuma conferência encontrada.</p>}
       <div className="table-wrap"><table><thead><tr>{["Loja","Fornecedor","Conferente","Data e hora","Referência","Situação","Ações"].map(t=><th scope="col" key={t}>{t}</th>)}</tr></thead><tbody>{list.data?.records.map(row=><tr key={row.id}>
         <td>{row.store}</td><td>{row.supplier_code&&row.supplier_code+" · "}{row.supplier_name}</td><td>{row.checker}</td><td>{labelDate(row.checked_at)}</td><td>{row.reference??"—"}{row.notes&&<small>{row.notes}</small>}</td><td>{row.active?"Conferido":"Cancelado"}</td>
-        <td><div className="actions"><button onClick={()=>setHistory(row)}>Histórico {row.id}</button>{writable&&row.active&&(identity?.role==="admin"||row.created_by===identity?.subject)&&<button disabled={busy} onClick={()=>startEdit(row)}>Corrigir {row.id}</button>}</div></td>
+        <td><div className="actions"><button onClick={()=>setHistory(row)}>Histórico de {row.supplier_name}</button>{writable&&row.active&&(identity?.role==="admin"||row.created_by===identity?.subject)&&<button disabled={busy} onClick={()=>startEdit(row)}>Corrigir {row.supplier_name}</button>}</div></td>
       </tr>)}</tbody></table></div>
       <div className="actions"><button disabled={cursors.length===1} onClick={()=>setCursors(c=>c.slice(0,-1))}>Anterior</button><button disabled={list.data?.next_cursor==null} onClick={()=>{if(list.data?.next_cursor!=null)setCursors(c=>[...c,list.data!.next_cursor!]);}}>Próxima</button></div>
     </section>

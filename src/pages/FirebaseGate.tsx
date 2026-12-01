@@ -12,7 +12,7 @@ import { firebaseAuth } from "../services/firebase";
 import type { Identity } from "../domain/types";
 import { AccessLayout, FirebaseAccess } from "./FirebaseAccess";
 
-type Session = { remote: ReturnType<typeof api>; identity: Identity };
+type Session = { remote: ReturnType<typeof api>; identity: Identity; profile?: string };
 
 let authInstance: Auth | undefined;
 
@@ -132,7 +132,7 @@ export default function FirebaseGate({
     };
   }, [auth, attempt, client]);
 
-  if (authorized && user) return children(authorized, logout, () => setAttempt(value => value + 1));
+  if (authorized && user) return children({...authorized, profile:user.emailVerified ? user.email ?? undefined : undefined}, logout, () => setAttempt(value => value + 1));
   return (
     <AccessLayout>
       {fatal ? (

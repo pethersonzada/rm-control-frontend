@@ -14,9 +14,9 @@ const oldest: Filters = {
   order: "code_asc", date_field: "received", from_date: "", to_date: "", include_tests: false,
 };
 
-export function Dashboard() {
+export function Dashboard({store}: {store:string}) {
   const { remote } = useWorkspace();
-  const [store, setStore] = useState("");
+  const [selected,setSelected] = useState<Queue>("oldest");
   const stores = useQuery({queryKey:["stores"], enabled:Boolean(remote), queryFn:({signal}) => remote!.stores(signal)});
   const location = (params: {fila?: Queue; buscar?: string; loja?: string}) => {
     const query = new URLSearchParams(params);
@@ -30,8 +30,8 @@ export function Dashboard() {
   });
   const summary = query.data;
   const queue = useQuery({
-    queryKey: ["dashboard-oldest", store],
-    queryFn: ({signal}) => remote ? remote.records({...oldest, store}, 0, signal) : Promise.resolve(demoRecords({...oldest, store}, 0)),
+    queryKey: ["dashboard-queue", store, selected],
+    queryFn: ({signal}) => remote ? remote.records({...oldest, store, queue:selected}, 0, signal) : Promise.resolve(demoRecords({...oldest, store, queue:selected}, 0)),
   });
   const pendingCount = Object.entries(summary?.status_counts ?? {}).reduce(
     (sum, [status, count]) => pending.has(status) ? sum + count : sum, 0,
@@ -46,10 +46,7 @@ export function Dashboard() {
     <>
       <div className="page-heading">
         <h1>Hoje</h1>
-        {Boolean(stores.data?.length) && <label>Loja <select value={store} onChange={event => setStore(event.target.value)}>
-          <option value="">Todas as minhas lojas</option>
-          {stores.data?.filter(option => option.active).map(option => <option key={option.code} value={option.code}>{option.name}</option>)}
-        </select></label>}
+
       </div>
       <QueryState
         loading={query.isPending}
@@ -61,23 +58,23 @@ export function Dashboard() {
           <section className="dashboard-operation stack" aria-label="Operação">
             <div className="today-links">
               {links.map(([key, value]) => (
-                <Link key={key} to={location({fila:key})}>
+                <Link key={key} aria-current={selected === key ? "true" : undefined} to={location({fila:key})} onClick={event => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {event.preventDefault(); setSelected(key);} }}>
                   <span>{queueLabels[key]}</span><strong>{value}</strong>
                 </Link>
               ))}
             </div>
             <section className="panel stack">
               <div className="page-heading">
-                <h2>Pendências mais antigas</h2>
-                <Link to={location({fila:"pending"})}>Ver pendências</Link>
+                <h2>Fila prioritária</h2>
+                <Link to={location({fila:selected})}>Ver lista completa</Link>
               </div>
               <QueryState loading={queue.isPending} error={queue.error} retry={() => void queue.refetch()} />
               {queue.data && (queue.data.records.length === 0 ? (
                 <p>Nenhum chamado pendente. <Link to="/chamados">Consultar chamados</Link></p>
               ) : (
-                <table className="today-table">
+                <div className="queue-scroll" role="region" aria-label="Fila prioritária" tabIndex={0}><table className="today-table">
                   <thead><tr><th scope="col">Chamado</th><th scope="col">Loja</th><th scope="col">Status</th><th scope="col">Recebimento</th></tr></thead>
-                  <tbody>{queue.data.records.slice(0, 5).map(record => (
+                  <tbody>{queue.data.records.map(record => (
                     <tr key={JSON.stringify([record.destination, record.code])}>
                       <td><Link to={location({buscar:record.external_code || record.code, loja:record.destination})}>
                         {record.external_code || (record.revision ? "RM " + record.code.slice(-10) : record.code)}
@@ -87,7 +84,7 @@ export function Dashboard() {
                       <td>{record.received_at ?? "Sem data"}</td>
                     </tr>
                   ))}</tbody>
-                </table>
+                </table><small>{queue.data.records.length} chamado(s) nesta página.</small></div>
               ))}
             </section>
             {remote && !summary.deadline_counts && <small>Calendário operacional sem configuração.</small>}

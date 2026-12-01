@@ -466,3 +466,10 @@ a,.link-button { color:#1d4ed8; }
   .ticket-steps li::after { display:none; }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+.store-context { display:flex; flex-direction:row; align-items:center; gap:8px; min-width:0; font-size:.8rem; }
+.store-context select { width:auto; max-width:100%; }
+@media(max-width:740px) {
+  #workspace-navigation .aside-bottom { display:block; margin:0; }
+  .store-context { font-size:0; gap:0; flex:1; }
+  .store-context select { width:100%; }
+}

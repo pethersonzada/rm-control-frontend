@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { Identity } from "./domain/types";
 import { WorkspaceContext } from "./hooks/workspace";
@@ -33,7 +33,7 @@ const demoSession = demo ? {
   remote: {...api(() => ""), ...demoOperations},
   identity: demoIdentity,
 } : undefined;
-type Session = { remote: ReturnType<typeof api>; identity: Identity };
+type Session = { remote: ReturnType<typeof api>; identity: Identity; profile?: string };
 
 export function App() {
   if (demo || !FirebaseGate) return <Workspace session={demoSession!} />;
@@ -68,6 +68,9 @@ function Workspace({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
+  const [store,setStore] = useState("");
+  const stores = useQuery({queryKey:["stores"], enabled:Boolean(session), queryFn:({signal}) => session!.remote.stores(signal)});
+  const role = session && {admin:"Administrador",importer:"Operador",viewer:"Visualizador"}[session.identity.role];
   const canAdmin = session?.identity.role === "admin";
   const canManageStores = canAdmin && session?.identity.can_delegate_admin;
   const canImport = demo || session?.identity.role === "importer" || canAdmin;
@@ -95,7 +98,7 @@ function Workspace({
         <aside>
           <div className="brand">
             <img className="brand-logo" src="/logo-mono-com-nome.png" alt="RM Control" />
-            <small>Operações logísticas</small>
+
           </div>
           <button className="nav-toggle" aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(open => !open)}>Menu</button>
           <nav id="workspace-navigation" data-open={menuOpen} aria-label="Navegação principal">
@@ -121,7 +124,6 @@ function Workspace({
                 <NavLink key={String(path)} to={String(path)} className="nav-link" onClick={() => setMenuOpen(false)}>{label}</NavLink>
               )}
             </details>
-          </nav>
           <div className="aside-bottom">
             {demo ? (
               <button className="secondary" onClick={resetDemo}>
@@ -133,11 +135,20 @@ function Workspace({
               </button>
             )}
           </div>
+          </nav>
         </aside>
         <main id="conteudo" tabIndex={-1}>
           <header className="workspace-header">
-            <span>{demo ? "Demonstração" : {admin:"Administrador",importer:"Operador",viewer:"Visualizador"}[session!.identity.role]}</span>
+            {pathname === "/" && <label className="store-context">Loja
+              <select value={store} onChange={event => setStore(event.target.value)}>
+                <option value="">Todas as minhas lojas</option>
+                {stores.data?.filter(item => item.active).map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+              </select>
+            </label>}
             {canImport && <Link className="primary new-ticket" to="/chamados/novo">Novo chamado</Link>}
+            <details className="profile"><summary>Perfil</summary><div>
+              <strong>{demo ? "Demonstração" : session?.profile}</strong><small>{role}</small>
+            </div></details>
           </header>
           {demo && (
             <p className="demo-notice">
@@ -155,7 +166,7 @@ function Workspace({
             </p>
           )}
           <Routes key={revision}>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={<Dashboard store={store} />} />
             <Route path="/chamados" element={<Records key={pathname + search} />} />
             <Route path="/chamados/novo" element={canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />
             <Route path="/configuracoes" element={canManageStores ? <Suspense fallback={<p role="status">Carregando configurações…</p>}><Settings /></Suspense> : <Navigate to="/" replace />} />
