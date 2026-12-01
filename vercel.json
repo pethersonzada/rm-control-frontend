@@ -12,6 +12,9 @@
     {"source": "/demo/importar", "destination": "/index.html"},
     {"source": "/demo/fornecedores", "destination": "/index.html"},
     {"source": "/demo/inventarios", "destination": "/index.html"},
+    {"source": "/demo/lojas", "destination": "/index.html"},
+    {"source": "/demo/configuracoes", "destination": "/index.html"},
+    {"source": "/demo/catalogo", "destination": "/index.html"},
     {"source": "/demo/usuarios", "destination": "/index.html"},
     {
       "source": "/api/health",

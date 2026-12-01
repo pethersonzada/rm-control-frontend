@@ -339,24 +339,22 @@
 @media (max-width: 760px) { .access-brand { min-width: 0; flex: 0 1 210px; } .access-logo { max-width: 100%; } }
 
 
-/* Login keeps the existing logo and the operational navy/teal palette. */
-.access{background:#f3f5f7}
-.access-shell{border-color:#d5dfe6;border-radius:12px;box-shadow:0 8px 28px #172b4510}
-.access-context{background:#172b45}
-.access-environment{color:#a9e0d6}
-.access-summary{color:#d2deea}
-.access-product{font-family:inherit;letter-spacing:-.045em}
-.access-art{background:none}
-.access-art span{border-color:#80b6b0;border-radius:8px;transform:rotate(-8deg)}
-.access-art span:nth-child(2){border-color:#7f9ab5}
-.access-art span:nth-child(3){border-color:#a9e0d6}
-.access-art span::after{background:#172b45;border-color:#a9e0d6}
-.access-content h1{font-family:inherit;color:#172b45}
-.access .primary{background:#14655e;border-color:#14655e;color:white}
-.access .primary:hover:enabled{background:#104c47;border-color:#104c47}
-.access .access-text-button{color:#11554f}
-.access-field input,.access button{border-radius:6px}
-@media(max-width:760px){.access-shell{border-radius:0;box-shadow:none}.access{background:#fff}}
-.access { background:#f4f6f8; }
-.access-shell { border:1px solid #e2e8f0; border-radius:8px; box-shadow:none; }
-.access-art { display:none; }
+
+.access {
+  --brand-navy: #172b45;
+  --brand-blue: #8cb4ff;
+  --focus: #315e9c;
+  background: #f4f6f8;
+}
+.access-shell { border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: none; }
+.access-context { background: var(--brand-navy); border-top: 4px solid var(--brand-blue); }
+.access-environment { color: var(--brand-blue); }
+.access-product { font-family: inherit; letter-spacing: -.045em; }
+.access-summary { color: #d8e4f7; }
+.access-art { display: none; }
+.access-content h1 { color: var(--brand-navy); }
+.access .primary { background: var(--brand-navy); border-color: var(--brand-navy); color: white; }
+.access .primary:hover:enabled { background: #233f63; border-color: #233f63; }
+.access .access-text-button { color: #285594; }
+.access-field input, .access button { border-radius: 6px; }
+@media (max-width:760px) { .access-shell { border: 0; border-radius: 0; } }
