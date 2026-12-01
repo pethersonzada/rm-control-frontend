@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import ExcelJS from "exceljs";
+import { createRequire } from "node:module";
+const ExcelJS: typeof import("exceljs") = createRequire(import.meta.url)("exceljs/dist/exceljs.min.js");
 import {openMenu, openWorkspace} from "./workspace";
 
 test("importa cenários, filtra, exporta, concilia e restaura dados somente no navegador", async ({page, context, browser}) => {
