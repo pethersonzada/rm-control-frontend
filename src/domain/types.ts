@@ -6,6 +6,7 @@ export interface Item {
   package: string;
   total: string | null;
   unit_value?: string | null;
+  official_approval?: "APROVADO" | "REPROVADO" | null;
 }
 
 export interface Occurrence {
@@ -19,6 +20,7 @@ export interface Occurrence {
   load: string;
   reason: string;
   status: string;
+  official_status?: string | null;
   included_at?: string | null;
   received_at?: string | null;
   approved_at?: string | null;
@@ -314,3 +316,8 @@ export interface DivergenceFields {
   quantities:{expected:string;received:string;difference:string}[];
 }
 export interface ApprovalCandidate {plu:string; approval:"APROVADO"|"REPROVADO"}
+
+export interface ApprovalPreview {
+  code:string; store:string; load:string; status:string; official_status:string|null; snapshot:string;
+  items:{plu:string;description:string;package:string;previous:"APROVADO"|"REPROVADO"|null;approval:"APROVADO"|"REPROVADO"}[];
+}

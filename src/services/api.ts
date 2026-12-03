@@ -330,6 +330,10 @@ export function api(
       const body = new FormData(); body.append("file",file);
       return request<{text:string;approvals?:import("../domain/types").ApprovalCandidate[]}>("/imports/image",{method:"POST",body,signal});
     },
+    approvalPreview: (store:string,code:string,candidates:import("../domain/types").ApprovalCandidate[]) =>
+      request<import("../domain/types").ApprovalPreview>("/imports/approvals/preview",{method:"POST",body:JSON.stringify({store,code,candidates})}),
+    approvalConfirm: (store:string,code:string,candidates:import("../domain/types").ApprovalCandidate[],snapshot:string,confirmConflicts:boolean) =>
+      request<{updated:number}>("/imports/approvals/confirm",{method:"POST",body:JSON.stringify({store,code,candidates,expected_snapshot:snapshot,confirm_conflicts:confirmConflicts})}),
     clipboard: (text: string, code: string, signal: AbortSignal, store?: string) =>
       preview(
         "/imports/preview",

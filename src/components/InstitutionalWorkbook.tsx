@@ -49,9 +49,9 @@ export function InstitutionalWorkbook({storeNames}:{storeNames:Record<string,str
     {plan&&<section className="stack" aria-label="Prévia institucional">
       <p><strong>{plan.inserted}</strong> linhas novas · <strong>{plan.updated}</strong> situações atualizadas</p>
       {plan.warnings.length>0&&<ul>{plan.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul>}
-      <p>Abra Consolidação_Chamados na planilha enviada. Cole cada bloco no intervalo indicado, sem incluir células intermediárias com fórmulas.</p>
+      <p>Abra Consolidação_Chamados na planilha enviada. Cole cada bloco a partir da primeira célula indicada, sem incluir células intermediárias com fórmulas. Confira o recálculo no Excel.</p>
       {plan.blocks.slice(part*30,(part+1)*30).map((block,i)=><div className="actions" key={block.range+"-"+i}>
-        <strong>{block.range}</strong><span className="muted">{block.text.replaceAll("\t"," · ")}</span>
+        <strong>{block.range}</strong><span className="muted">{block.text.split("\r\n").length} linha(s)</span>
         <button type="button" disabled={busy} onClick={async()=>{try{await navigator.clipboard.writeText(block.text);setNotice("Copiado. Cole em "+block.range+".");setError("");}catch{setError("Não foi possível acessar a área de transferência.");}}}>Copiar {block.range}</button>
       </div>)}
       {plan.blocks.length>30&&<div className="actions"><button disabled={part===0} onClick={()=>setPart(part-1)}>Anterior</button><span>Página {part+1}</span><button disabled={(part+1)*30>=plan.blocks.length} onClick={()=>setPart(part+1)}>Próxima</button></div>}

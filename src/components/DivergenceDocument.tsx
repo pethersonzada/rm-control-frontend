@@ -5,7 +5,7 @@ import { downloadXlsx } from "./InstitutionalWorkbook";
 
 function quantities(record:Occurrence,page:number):DivergenceFields["quantities"] {
   return record.items.slice((page-1)*12,page*12).map(item=>({
-    expected:"",received:"",difference:""
+    expected:"",received:"",difference:item.quantity.replace(".",",")+" "+item.package
   }));
 }
 export function DivergenceDocument({record}:{record:Occurrence}) {

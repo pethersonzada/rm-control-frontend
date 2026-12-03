@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
+import { ApprovalReview } from "../components/ApprovalReview";
 import type { ApprovalCandidate, ImportState, Occurrence, Preview } from "../domain/types";
 import { useWorkspace } from "../hooks/workspace";
 import { ApiError, demo } from "../services/api";
@@ -202,6 +203,7 @@ export function ImportPage() {
           <li key={label} aria-current={index === (notice && !preview ? 4 : preview ? editing ? 3 : 2 : mappingStep ? 1 : 0) ? "step" : undefined}>{label}</li>
         ))}
       </ol></nav>}
+      {source==="text"&&approvals.length>0&&<ApprovalReview candidates={approvals}/>}
       <form ref={form} className="panel stack" onSubmit={analyze} hidden={source === "workbook" && Boolean(preview)}>
         <fieldset disabled={busy !== null || sent.current}>
           {(!remote || source === "sample") && (
@@ -247,7 +249,6 @@ export function ImportPage() {
                   <label>Enviar print para transcrição local<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{
                     const image=e.target.files?.[0]; e.target.value=""; if(image) void readImage(image);
                   }}/></label>
-                  {approvals.length>0&&<section className="stack" aria-label="Candidatos de aprovação por cor"><h3>Marcas de aprovação identificadas</h3><p>Revise os PLUs e as cores no print; ainda não são decisões gravadas.</p><ul>{approvals.map(a=><li key={a.plu}>{a.plu} · {a.approval==="APROVADO"?"Aprovado":"Reprovado"}</li>)}</ul></section>}
                   <textarea ref={clipboardField} onPaste={e=>{
                     const image=Array.from(e.clipboardData.items).find(item=>item.kind==="file" && item.type.startsWith("image/"))?.getAsFile();
                     if(image){e.preventDefault();void readImage(image);}

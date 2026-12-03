@@ -86,6 +86,7 @@ export function RecordTable({
                   <td>{record.received_at || "—"}</td>
                   <td>
                     <span className="status" data-tone={pending.has(record.status) ? "pending" : record.status === "APROVADO" ? "approved" : "closed"}>{statusLabel(record.status)}</span>
+                    {record.official_status && <small>Oficial: {statusLabel(record.official_status)}</small>}
                     {record.is_test && <small>Teste</small>}
                     {record.due_at && (
                       <small>
@@ -156,11 +157,13 @@ export function RecordTable({
                         {onStatus && (
                           <StatusForm record={record} save={onStatus} />
                         )}
+                        <p className="muted">Acompanhamento: {statusLabel(record.status)} · Status oficial: {record.official_status?statusLabel(record.official_status):"Sem evidência registrada"}</p>
                         <ul>
                           {record.items.map((item, index) => (
                             <li key={index}>
                               {item.code} · {item.description} · {item.quantity}{" "}
                               {item.package} · <span className="money">{item.total == null ? <em>Sem valor</em> : money(item.total)}</span>
+                              {item.official_approval && <small>Decisão oficial do produto: {statusLabel(item.official_approval)}</small>}
                               {item.unit_value != null && (
                                 <small>
                                   Valor unitário {money(item.unit_value)}

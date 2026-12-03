@@ -15,3 +15,12 @@ it("expõe a expansão e o valor informado do item", () => {
   expect(screen.getByText(/R\$ 20,10/)).toBeInTheDocument();
   expect(screen.getByText(/BDV 321/)).toBeInTheDocument();
 });
+
+it("distingue o acompanhamento, o status oficial e a decisão do produto",()=>{
+  const record=demoPreview("details").records[0];
+  render(<RecordTable records={[{...record,status:"PENDENTE",official_status:"FINALIZADO",
+    items:record.items.map(item=>({...item,official_approval:"REPROVADO" as const}))}]}/>);
+  fireEvent.click(screen.getByRole("button",{name:record.code}));
+  expect(screen.getByText(/Acompanhamento: Pendente · Status oficial: Finalizado/)).toBeInTheDocument();
+  expect(screen.getAllByText(/Decisão oficial do produto: Reprovado/).length).toBe(record.items.length);
+});
