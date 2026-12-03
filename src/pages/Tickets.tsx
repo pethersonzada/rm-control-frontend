@@ -146,16 +146,16 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
         <h2>Itens divergentes</h2>
         {catalogNotice && <p role="status" className="notice">{catalogNotice}</p>}
         <div className="table-wrap entry-table" role="region" aria-label="Itens divergentes" tabIndex={0}>
-          <table><thead><tr>{["PLU","Descrição","Categoria","Embalagem","Quantidade","Total (R$)","Unitário (R$)","Ações"].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+          <table><thead><tr>{["PLU","Descrição","Categoria","Embalagem","Quantidade","Total (R$)","Unitário (R$)","Ações"].map(h=><th key={h} scope="col" className={["Quantidade","Total (R$)","Unitário (R$)"].includes(h)?"numeric":h==="Ações"?"row-actions":undefined}>{h}</th>)}</tr></thead>
           <tbody>{draft.items.map((i,n)=><tr key={n}>
             <td><input aria-label={n?"PLU "+(n+1):"PLU"} required inputMode="numeric" pattern="[0-9]{1,40}" disabled={busy} value={i.code} onChange={e=>item(n,{code:e.target.value})}/><button type="button" disabled={busy||lookingUp||!i.code} onClick={()=>void lookup(n)}>Buscar PLU no catálogo</button></td>
             <td><input aria-label={n?"Descrição "+(n+1):"Descrição"} required maxLength={500} disabled={busy} value={i.description} onChange={e=>item(n,{description:e.target.value})}/></td>
             <td><input aria-label={"Categoria "+(n+1)} maxLength={200} disabled={busy} value={i.category??""} onChange={e=>item(n,{category:e.target.value})}/></td>
             <td><input aria-label={n?"Embalagem / volume "+(n+1):"Embalagem / volume"} required maxLength={80} disabled={busy} value={i.package} onChange={e=>item(n,{package:e.target.value})}/></td>
-            <td><input aria-label={n?"Quantidade divergente "+(n+1):"Quantidade divergente"} required pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.quantity} onChange={e=>item(n,{quantity:e.target.value})}/></td>
-            <td><input aria-label={n?"Valor total informado (R$) "+(n+1):"Valor total informado (R$)"} pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.total??""} onChange={e=>item(n,{total:e.target.value})}/>{!i.total&&<small>Sem valor informado</small>}</td>
-            <td><input aria-label={"Valor unitário "+(n+1)} pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.unit_value??""} onChange={e=>item(n,{unit_value:e.target.value})}/></td>
-            <td><button type="button" disabled={busy||draft.items.length===1} onClick={()=>set("items",draft.items.filter((_,x)=>x!==n))}>Remover produto {n+1}</button></td>
+            <td className="numeric"><input aria-label={n?"Quantidade divergente "+(n+1):"Quantidade divergente"} required pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.quantity} onChange={e=>item(n,{quantity:e.target.value})}/></td>
+            <td className="numeric"><input aria-label={n?"Valor total informado (R$) "+(n+1):"Valor total informado (R$)"} pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.total??""} onChange={e=>item(n,{total:e.target.value})}/>{!i.total&&<small>Sem valor informado</small>}</td>
+            <td className="numeric"><input aria-label={"Valor unitário "+(n+1)} pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.unit_value??""} onChange={e=>item(n,{unit_value:e.target.value})}/></td>
+            <td className="row-actions"><button type="button" disabled={busy||draft.items.length===1} onClick={()=>set("items",draft.items.filter((_,x)=>x!==n))}>Remover produto {n+1}</button></td>
           </tr>)}</tbody></table>
         </div>
         <button type="button" disabled={busy||draft.items.length>=500} onClick={()=>set("items",[...draft.items,emptyItem()])}>Adicionar produto</button>

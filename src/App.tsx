@@ -24,6 +24,15 @@ const Catalog = lazy(() => import("./pages/Catalog"));
 const NewTicket = lazy(() => import("./pages/Tickets"));
 
 const Daily = lazy(() => import("./pages/Daily"));
+function NavigationIcon({path}:{path:string}) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+    {path==="/chamados"?<><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></>:
+      path==="/chamados/novo"?<><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M8 14h8M12 11v6"/></>:
+      path==="/planilha"?<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></>:
+      <><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/></>}
+  </svg>;
+}
+
 const pages = [
   ["/chamados", "Operação / Chamados"],
   ["/chamados/novo", "Divergências"],
@@ -112,7 +121,7 @@ function Workspace({
             {pages.filter(([path])=>path!=="/chamados/novo" || canImport).map(([path,label])=>{
               const active=path==="/chamados" ? ["/","/chamados","/importar","/recebimento","/fornecedores","/indicadores","/inventarios"].includes(pathname)
                 : path==="/gestao" ? ["/gestao","/usuarios","/lojas","/catalogo","/configuracoes"].includes(pathname) : pathname===path;
-              return <Link key={path} to={path} className={"nav-link"+(active?" active":"")} aria-current={active?"page":undefined} onClick={()=>setMenuOpen(false)}>{label}</Link>;
+              return <Link key={path} to={path} className={"nav-link"+(active?" active":"")} aria-current={active?"page":undefined} onClick={()=>setMenuOpen(false)}><NavigationIcon path={path}/><span>{label}</span></Link>;
             })}
           <div className="aside-bottom">
             {demo ? (

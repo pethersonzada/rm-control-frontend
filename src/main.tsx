@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { demo, demoPath } from "./services/api";
 import { App } from "./App";
 import "./styles.css";
+import "./ui-polish.css";
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15_000 } },

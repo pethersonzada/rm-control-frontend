@@ -1,8 +1,9 @@
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { StatusBadge } from "../components/StatusBadge";
 import { QueryState } from "../components/QueryState";
-import { pending, queueLabels, statusLabel, type Filters, type Queue } from "../domain/types";
+import { pending, queueLabels, type Filters, type Queue } from "../domain/types";
 import { money } from "../domain/money";
 import { useWorkspace } from "../hooks/workspace";
 import { demoRecords, demoSummary } from "../services/demo";
@@ -81,7 +82,7 @@ export function Dashboard({store}: {store:string}) {
                         {record.external_code || (record.revision ? "RM " + record.code.slice(-10) : record.code)}
                       </Link></td>
                       <td>{stores.data?.find(option => option.code === record.destination)?.name ?? record.destination}</td>
-                      <td><span className="status" data-tone={pending.has(record.status) ? "pending" : record.status === "APROVADO" ? "approved" : "closed"}>{statusLabel(record.status)}</span></td>
+                      <td><StatusBadge status={record.status}/></td>
                       <td>{record.received_at ?? "Sem data"}</td>
                     </tr>
                   ))}</tbody>
