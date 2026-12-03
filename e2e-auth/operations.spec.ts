@@ -7,6 +7,7 @@ test("registra fornecedores, corrige, cancela, exporta e configura referências"
   const account={localId:"qa-uid",email:"owner@example.invalid",emailVerified:true};
   type Row={id:number;store:string;supplier_name:string;checker:string;checked_at:string;active:boolean;revision:number;created_by:string;[key:string]:unknown};
   const rows:Row[]=[];
+  const daily:Array<Record<string,unknown>>=[];
   const history:Array<Record<string,unknown>>=[];
   let policy={enabled:false,days:0,start_field:"received_at",timezone:"America/Recife",holidays:[],reference:"",revision:0};
   const units:Array<Record<string,unknown>>=[];
@@ -23,6 +24,8 @@ test("registra fornecedores, corrige, cancela, exporta e configura referências"
     if(path==="/me")return route.fulfill({json:{subject:"qa",organization:"qa",role:"admin",stores:["2"],can_delegate_admin:true}});
     if(path==="/summary")return route.fulfill({json:{occurrences:1,items_without_value:0,status_counts:{PENDENTE:1},totals_by_reason:{FALTA:"0"},net_reported:"0",approved:financial.approved,recovered:financial.recovered,pending:financial.pending,note:"Sintético"}});
     if(path==="/stores")return route.fulfill({json:[{code:"2",name:"Loja QA",active:true}]});
+    if(path==="/receipts"&&method==="POST"){const r={...route.request().postDataJSON(),id:1,revision:1};daily.push(r);return route.fulfill({json:r});}
+    if(path==="/receipts"&&method==="GET")return route.fulfill({json:{records:daily,next:null}});
     if(path==="/supplier-checks"&&method==="POST"){
       expect(route.request().headers()["idempotency-key"]).toBeTruthy();
       const row={...route.request().postDataJSON(),id:rows.length+1,active:true,revision:1,created_by:"qa"} as Row;
@@ -53,6 +56,13 @@ test("registra fornecedores, corrige, cancela, exporta e configura referências"
   await page.getByLabel("E-mail",{exact:true}).fill(account.email);
   await page.getByLabel("Senha",{exact:true}).fill("senha-sintetica");
   await page.getByRole("button",{name:"Entrar",exact:true}).click();
+  await openWorkspace(page,"Recebimento diário");
+  await page.getByRole("button",{name:"Agendar recebimento"}).click();
+  await page.getByLabel("Ordem",{exact:true}).fill("1");
+  await page.getByLabel("Fornecedor",{exact:true}).fill("Fornecedor sintético");
+  await page.getByRole("button",{name:"Salvar recebimento"}).click();
+  await expect(page.getByRole("cell",{name:"Fornecedor sintético"})).toBeVisible();
+  await page.screenshot({path:test.info().outputPath("recebimento.png")});
   await openWorkspace(page,"Fornecedores conferidos");
   await page.getByLabel("Código do fornecedor").fill("00042");
   await page.getByLabel("Fornecedor",{exact:true}).fill("Fornecedor QA");

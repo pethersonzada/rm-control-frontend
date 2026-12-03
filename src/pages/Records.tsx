@@ -1,3 +1,4 @@
+import { consolidationBlocks, consolidationTsv } from "../domain/consolidation";
 import { Link, useSearchParams } from "react-router-dom";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { TicketForm } from "./Tickets";
@@ -58,6 +59,7 @@ export function Records() {
   const stores = useQuery({queryKey:["stores"], enabled:Boolean(remote), queryFn:({signal}) => remote!.stores(signal)});
   const names = Object.fromEntries((stores.data ?? []).map(store => [store.code, store.name]));
   const data = query.data?.records || [];
+  const [copyBlock,setCopyBlock] = useState<keyof typeof consolidationBlocks>("A:D");
   const searchBox = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -273,6 +275,15 @@ export function Records() {
             {exporting ? "Exportando…" : "Exportar CSV"}
           </button>
         </div>
+        <details><summary>Copiar produtos desta página para a consolidação</summary>
+          <label>Colunas de destino<select value={copyBlock} onChange={e => setCopyBlock(e.target.value as keyof typeof consolidationBlocks)}>
+            {Object.entries(consolidationBlocks).map(([key,label]) => <option key={key} value={key}>{key} · {label}</option>)}
+          </select></label>
+          <p>Confira a linha inicial no Excel. Cada produto ocupa uma linha, na ordem da consulta.</p>
+          <button disabled={!data.some(record => record.items.length) || query.isFetching || invalidDates}
+            onClick={async () => {try { await navigator.clipboard.writeText(consolidationTsv(data,copyBlock)); setNotice("Produtos copiados para o Excel."); }
+              catch { setError("Falha ao copiar. Confira a permissão da área de transferência."); }}}>Copiar bloco {copyBlock}</button>
+        </details>
         {error && (
           <p role="alert" className="error">
             {error}

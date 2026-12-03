@@ -22,6 +22,7 @@ export interface Occurrence {
   included_at?: string | null;
   received_at?: string | null;
   approved_at?: string | null;
+  generation_invoice?: string | null;
   bdv?: string | null;
   is_test?: boolean | null;
   due_at?: string;
@@ -33,6 +34,7 @@ export interface Occurrence {
 export type ImportState = "new" | "updated" | "unchanged" | "conflicts";
 
 export interface Preview {
+  auto_safe?: boolean;
   comparison?: Record<ImportState, number>;
   classifications?: {code: string; destination: string; state: ImportState}[];
   records: Occurrence[];
@@ -57,6 +59,8 @@ export const queueLabels: Record<Queue, string> = {
 };
 
 export const statusLabel = (status: string) => ({
+  "FINALIZADO": "Finalizado",
+  "AGU. CONFERENCIA LOJA": "Aguardando conferência da loja",
   "AGU. ANALISE": "Aguardando análise",
   "AGU. RECONFERENCIA": "Aguardando reconferência",
   "EM ANALISE": "Em análise",
@@ -133,6 +137,8 @@ export interface InventoryResult {
 }
 
 export const statuses = [
+  "FINALIZADO",
+  "AGU. CONFERENCIA LOJA",
   "AGU. RECONFERENCIA",
   "AGU. ANALISE",
   "APROVADO",
@@ -144,6 +150,7 @@ export const statuses = [
 ];
 
 export const pending = new Set([
+  "AGU. CONFERENCIA LOJA",
   "AGU. ANALISE",
   "AGU. RECONFERENCIA",
   "EM ANALISE",
@@ -291,3 +298,10 @@ export interface Diagnostics {
   mean_duration_ms: number;
   scope: string;
 }
+
+export interface ReceiptInput {
+  store:string; day:string; supplier:string; sequence:number; status:"AGUARDANDO"|"RECEBIDO"|"NAO_RECEBIDO";
+  check_in:string|null; finished:string|null; checker:string|null; category:string|null; notes:string|null;
+  reason:string|null; ticket:string|null;
+}
+export interface Receipt extends ReceiptInput {id:number;revision:number}

@@ -82,3 +82,7 @@ Use um perfil de navegador separado para ensaios. O armazenamento é específico
 ### Prévia do build de demonstração
 
 Execute `npm run build:demo` e depois `npm run preview`. Abra o endereço informado pelo Vite para verificar a saída compilada, em vez de depender apenas do servidor de desenvolvimento. A prévia local não substitui a validação no domínio publicado.
+
+## Evolução do recebimento
+
+Consulte [arquitetura](ARCHITECTURE.md), [regras operacionais](BUSINESS_RULES.md) e [design](DESIGN.md).

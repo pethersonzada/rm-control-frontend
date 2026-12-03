@@ -1,5 +1,5 @@
 import type {
-  Filters,
+  Receipt, ReceiptInput, Filters,
   Identity,
   Member,
   InventoryRequest,
@@ -203,6 +203,11 @@ export function api(
       if(code) params.set('code',code);
       return request<CatalogPage>('/catalog?'+params,{signal});
     },
+    catalogWorkbook: (file:File, expected?:string) => {
+      const body = new FormData(); body.append("file", file);
+      if (expected) body.append("expected", expected);
+      return request<{counts:{new:number;updated:number;unchanged:number};snapshot:string;saved:boolean}>("/admin/catalog/workbook",{method:"POST",body});
+    },
     saveProduct: (product: CatalogProduct) => request<CatalogProduct>('/admin/catalog',{method:'PUT',body:JSON.stringify(product)}),
     stores: (signal?: AbortSignal) => request<Store[]>("/stores", { signal }),
     saveStore: (store: Store, previousCode?: string) => request<Store>("/admin/stores", { method: "PUT", body: JSON.stringify({...store, previous_code: previousCode, create_only: previousCode === undefined}) }),
@@ -215,6 +220,17 @@ export function api(
     editTicket: (code: string, ticket: TicketInput, revision: number) => request<Occurrence>("/tickets/" + encodeURIComponent(code), {
       method: "PUT", body: JSON.stringify({...ticket, revision}),
     }),
+    copyStatusWorkbook: (file:File,row:number,record:Occurrence,plu:string) => {
+      const body=new FormData();body.append("file",file);body.append("row",String(row));body.append("code",record.code);
+      body.append("store",record.destination);body.append("plu",plu);
+      return request<Blob>("/imports/consolidation/status",{method:"POST",body},true);
+    },
+    dailyExport:(store:string,day:string) => request<Blob>("/receipts/gerencial.xlsx?"+new URLSearchParams({store,day}),{},true),
+    receipts:(store:string, day:string, offset:number, signal:AbortSignal) =>
+      request<{records:Receipt[];next:number|null}>("/receipts?" + new URLSearchParams({store,day,offset:String(offset)}), {signal}),
+    saveReceipt:(data:ReceiptInput, key:string, current?:Receipt) => current
+      ? request<Receipt>(`/receipts/${current.id}?revision=${current.revision}`,{method:"PUT",body:JSON.stringify(data)})
+      : request<Receipt>("/receipts",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify(data)}),
     exportWorkbook: (filters: Filters, signal?: AbortSignal) => {
       const {from_date, to_date, include_tests, queue, ...remaining} = filters;
       const params = new URLSearchParams({...remaining, include_tests: String(include_tests)});
@@ -291,6 +307,10 @@ export function api(
         if (value !== null) exact(value);
       }
       return data;
+    },
+    readImage: (file: File, signal: AbortSignal) => {
+      const body = new FormData(); body.append("file",file);
+      return request<{text:string}>("/imports/image",{method:"POST",body,signal});
     },
     clipboard: (text: string, code: string, signal: AbortSignal, store?: string) =>
       preview(

@@ -1,3 +1,4 @@
+import {StatusWorkbook} from "./StatusWorkbook";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { FinancialReview } from "./FinancialReview";
 import { TicketHistory } from "./TicketHistory";
@@ -102,6 +103,7 @@ export function RecordTable({
                       <RecordDetails title={record.external_code || (record.revision ? "RM " + record.code.slice(-10) : record.code)}
                         sidePanel={sidePanel} close={closeDetails}>
                         <p>
+                          {record.generation_invoice && <>NF de geração {record.generation_invoice} · </>}
                           Origem {record.origin || "—"} · BDV{" "}
                           {record.bdv || "—"} · Notas{" "}
                           {record.invoices
@@ -148,6 +150,7 @@ export function RecordTable({
                         )}
 
                         {onNativeEdit && record.revision && <button onClick={()=>onNativeEdit(record)}>Editar chamado</button>}
+                        {sidePanel && onStatus && record.source !== "native" && <StatusWorkbook record={record}/>}
                         {onStatus && (
                           <StatusForm record={record} save={onStatus} />
                         )}
