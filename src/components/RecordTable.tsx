@@ -4,7 +4,8 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { FinancialReview } from "./FinancialReview";
 import { TicketHistory } from "./TicketHistory";
 import { money } from "../domain/money";
-import { statuses, statusLabel, pending, type Occurrence, type Preview } from "../domain/types";
+import { StatusBadge } from "./StatusBadge";
+import { statuses, statusLabel, type Occurrence, type Preview } from "../domain/types";
 
 export function RecordTable({
   records,
@@ -50,7 +51,7 @@ export function RecordTable({
             <th scope="col">Inclusão</th>
             <th scope="col">Recebimento</th>
             <th scope="col">Status</th>
-            <th scope="col">Itens</th>
+            <th scope="col" className="numeric">Itens</th>
             {sidePanel && <th scope="col" className="money">Valor por item</th>}
           </tr>
         </thead>
@@ -82,10 +83,10 @@ export function RecordTable({
                     <small>{record.load || "—"}</small>
                   </td>
                   <td>{onEdit ? <input aria-label={"Motivo "+record.code} maxLength={200} value={record.reason} onChange={e=>onEdit({...record,reason:e.target.value})}/> : record.reason || "—"}</td>
-                  <td>{record.included_at || "—"}</td>
-                  <td>{record.received_at || "—"}</td>
+                  <td className="date-cell">{record.included_at || "—"}</td>
+                  <td className="date-cell">{record.received_at || "—"}</td>
                   <td>
-                    {onEdit ? <select aria-label={"Status "+record.code} value={record.status} onChange={e=>onEdit({...record,status:e.target.value})}>{[...new Set([record.status,...statuses])].map(status=><option key={status} value={status}>{statusLabel(status)}</option>)}</select> : <span className="status" data-tone={pending.has(record.status) ? "pending" : record.status === "APROVADO" || record.status === "FINALIZADO" ? "approved" : record.status==="REPROVADO"?"rejected":"closed"}>{statusLabel(record.status)}</span>}
+                    {onEdit ? <select aria-label={"Status "+record.code} value={record.status} onChange={e=>onEdit({...record,status:e.target.value})}>{[...new Set([record.status,...statuses])].map(status=><option key={status} value={status}>{statusLabel(status)}</option>)}</select> : <StatusBadge status={record.status}/>}
                     {record.official_status && <small>Oficial: {statusLabel(record.official_status)}</small>}
                     {record.is_test && <small>Teste</small>}
                     {record.due_at && (
@@ -95,7 +96,7 @@ export function RecordTable({
                       </small>
                     )}
                   </td>
-                  <td>{record.items.length}</td>
+                  <td className="numeric">{record.items.length}</td>
                   {sidePanel && <td className="money">{record.items.map((item,index) =>
                     <div key={index}>{item.total == null ? <em>Sem valor</em> : money(item.total)}</div>)}</td>}
                 </tr>
@@ -122,10 +123,10 @@ export function RecordTable({
                           <StatusForm record={record} save={onStatus} />
                         )}
                         <p className="muted">Acompanhamento: {statusLabel(record.status)} · Status oficial: {record.official_status?statusLabel(record.official_status):"Sem evidência registrada"}</p>
-                        <div className="table-wrap entry-table detail-items" role="region" aria-label="Produtos do chamado" tabIndex={0}><table><thead><tr><th scope="col">Produto</th><th scope="col">Embalagem</th><th scope="col">Quantidade</th><th scope="col">Valor total</th><th scope="col">Aprovação</th></tr></thead><tbody>
-                        {record.items.map((item,index)=><tr key={index}><td>{item.code} · {item.description}</td><td>{item.package}</td>
-                        <td>{onEdit?<input aria-label={"Quantidade "+item.code} inputMode="decimal" value={item.quantity} onChange={e=>onEdit({...record,items:record.items.map((p,i)=>i===index?{...p,quantity:e.target.value.replace(",",".")}:p)})}/>:item.quantity}</td>
-                        <td>{onEdit?<input aria-label={"Valor total "+item.code} inputMode="decimal" value={item.total??""} onChange={e=>onEdit({...record,items:record.items.map((p,i)=>i===index?{...p,total:e.target.value===""?null:e.target.value.replace(",",".")}:p)})}/>:<span className="money">{item.total==null?<em>Sem valor</em>:money(item.total)}</span>}{item.unit_value!=null&&<small>Unitário {money(item.unit_value)}</small>}</td><td>{item.official_approval?statusLabel(item.official_approval):"—"}</td></tr>)}
+                        <div className="table-wrap entry-table detail-items" role="region" aria-label="Produtos do chamado" tabIndex={0}><table><thead><tr><th scope="col">Produto</th><th scope="col">Embalagem</th><th scope="col" className="numeric">Quantidade</th><th scope="col" className="numeric">Valor total</th><th scope="col">Aprovação</th></tr></thead><tbody>
+                        {record.items.map((item,index)=><tr key={index}><td><span className="identifier">{item.code}</span> · {item.description}</td><td>{item.package}</td>
+                        <td className="numeric">{onEdit?<input aria-label={"Quantidade "+item.code} inputMode="decimal" value={item.quantity} onChange={e=>onEdit({...record,items:record.items.map((p,i)=>i===index?{...p,quantity:e.target.value.replace(",",".")}:p)})}/>:item.quantity}</td>
+                        <td className="numeric">{onEdit?<input aria-label={"Valor total "+item.code} inputMode="decimal" value={item.total??""} onChange={e=>onEdit({...record,items:record.items.map((p,i)=>i===index?{...p,total:e.target.value===""?null:e.target.value.replace(",",".")}:p)})}/>:<span className="money">{item.total==null?<em>Sem valor</em>:money(item.total)}</span>}{item.unit_value!=null&&<small>Unitário {money(item.unit_value)}</small>}</td><td>{item.official_approval?<StatusBadge status={item.official_approval}/>:"—"}</td></tr>)}
                         </tbody></table></div>
                         {showHistory && <><FinancialReview key={"finance"+key} record={record}/><TicketHistory key={key} record={record}/></>}
                       </RecordDetails>

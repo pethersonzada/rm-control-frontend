@@ -15,11 +15,12 @@ export function InstitutionalWorkbook({storeNames,standalone=false}:{storeNames:
   const [plan,setPlan]=useState<InstitutionalPlan|null>(null);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
+  const [copied,setCopied]=useState("");
   const [error,setError]=useState("");
   const [part,setPart]=useState(0);
   if(!remote || !identity || identity.role==="viewer")return null;
   const selected=store || (identity.stores.length===1 ? identity.stores[0] : "");
-  function reset(){setPlan(null);setNotice("");setError("");setPart(0);}
+  function reset(){setCopied("");setPlan(null);setNotice("");setError("");setPart(0);}
   async function analyze(){
     if(!file||!selected||!remote||busy)return;
     setBusy(true);reset();
@@ -29,7 +30,7 @@ export function InstitutionalWorkbook({storeNames,standalone=false}:{storeNames:
   }
   async function generate(){
     if(!file||!selected||!plan||!remote||busy)return;
-    setBusy(true);setError("");setNotice("");
+    setBusy(true);setCopied("");setError("");setNotice("");
     try{
       downloadXlsx(await remote.institutionalFill(file,selected,plan.fingerprint),"consolidacao-atualizada.xlsx");
       setNotice("Cópia gerada. Abra a aba Consolidação_Chamados e confira os dados antes de enviar.");
@@ -51,13 +52,13 @@ export function InstitutionalWorkbook({storeNames,standalone=false}:{storeNames:
       <p className="muted">Aba Consolidação_Chamados · Cole cada bloco na primeira célula indicada.</p><div className="paste-blocks">
       {plan.blocks.slice(part*30,(part+1)*30).map((block,i)=><div className="paste-block" key={block.range+"-"+i}>
         <strong>{block.range}</strong><span className="muted">{block.text.split("\r\n").length} linha(s)</span>
-        <button type="button" disabled={busy} onClick={async()=>{try{await navigator.clipboard.writeText(block.text);setNotice("Copiado para o Excel. Cole em "+block.range+".");setError("");}catch{setError("Não foi possível acessar a área de transferência.");}}}>Copiar {block.range}</button>
+        <button type="button" aria-label={"Copiar "+block.range} data-copied={copied===block.range} disabled={busy} onClick={async()=>{try{await navigator.clipboard.writeText(block.text);setCopied(block.range);setNotice("Copiado para o Excel. Cole em "+block.range+".");setError("");}catch{setCopied("");setNotice("");setError("Não foi possível acessar a área de transferência.");}}}>{copied===block.range?"Copiado ✓":"Copiar "+block.range}</button>
       </div>)}
       </div>
       {plan.blocks.length>30&&<div className="actions"><button disabled={part===0} onClick={()=>setPart(part-1)}>Anterior</button><span>Página {part+1}</span><button disabled={(part+1)*30>=plan.blocks.length} onClick={()=>setPart(part+1)}>Próxima</button></div>}
       <button className="primary" disabled={busy||plan.blocks.length===0} onClick={()=>void generate()}>Gerar Excel institucional atualizado</button>
     </section>}
-    {notice&&<p role="status">{notice}</p>}
+    {notice&&<p role="status" className="notice">{notice}</p>}
     {error&&<p role="alert" className="error">{error}</p>}
   </div>;
   return standalone?<section className="form-section stack">{content}</section>:<details className="stack"><summary>Consolidação institucional: inserir e atualizar</summary>{content}</details>;

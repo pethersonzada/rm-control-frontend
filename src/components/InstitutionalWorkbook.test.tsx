@@ -20,5 +20,6 @@ it("mostra os intervalos reais e copia o TSV do bloco selecionado",async()=>{
   fireEvent.click(screen.getByRole("button",{name:"Copiar A9:D10"}));
   await waitFor(()=>expect(mocks.copy).toHaveBeenCalledWith("a\tb\r\nc\td"));
   expect(screen.getByRole("status")).toHaveTextContent("Copiado para o Excel");
+  expect(screen.getByRole("button",{name:"Copiar A9:D10"})).toHaveAttribute("data-copied","true");
   expect(screen.getByRole("button",{name:"Gerar Excel institucional atualizado"})).toBeEnabled();
 });

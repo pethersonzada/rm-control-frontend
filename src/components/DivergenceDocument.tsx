@@ -42,12 +42,12 @@ export function DivergenceDocument({record,standalone=false}:{record:Occurrence;
       {pages>1&&<label>Página de produtos<select disabled={busy} value={page} onChange={e=>{const n=Number(e.target.value);setPage(n);setFields(old=>({...old,quantities:quantities(record,n)}));setNotice("");}}>
         {Array.from({length:pages},(_,i)=><option key={i} value={i+1}>{i+1} de {pages}</option>)}
       </select></label>}
-      <div className="table-wrap entry-table" role="region" aria-label="Quantidades para o documento" tabIndex={0}><table><thead><tr><th scope="col">Produto</th><th scope="col">Qtd. NF</th><th scope="col">Qtd. conferida</th><th scope="col">Qtd. divergente</th></tr></thead><tbody>
-        {items.map((item,i)=><tr key={item.code+"-"+i}><td>{item.code} · {item.description}<small>{item.quantity} {item.package}</small></td>{([["expected","Qtd. NF"],["received","Qtd. conferida"],["difference","Qtd. divergente"]] as const).map(([key,label])=><td key={key}><input aria-label={label+" "+item.code} disabled={busy} maxLength={80} value={fields.quantities[i]?.[key]??""} onChange={e=>setFields(old=>({...old,quantities:old.quantities.map((q,j)=>j===i?{...q,[key]:e.target.value}:q)}))}/></td>)}</tr>)}
+      <div className="table-wrap entry-table" role="region" aria-label="Quantidades para o documento" tabIndex={0}><table><thead><tr><th scope="col">Produto</th><th scope="col" className="numeric">Qtd. NF</th><th scope="col" className="numeric">Qtd. conferida</th><th scope="col" className="numeric">Qtd. divergente</th></tr></thead><tbody>
+        {items.map((item,i)=><tr key={item.code+"-"+i}><td>{item.code} · {item.description}<small>{item.quantity} {item.package}</small></td>{([["expected","Qtd. NF"],["received","Qtd. conferida"],["difference","Qtd. divergente"]] as const).map(([key,label])=><td key={key} className="numeric"><input aria-label={label+" "+item.code} disabled={busy} maxLength={80} value={fields.quantities[i]?.[key]??""} onChange={e=>setFields(old=>({...old,quantities:old.quantities.map((q,j)=>j===i?{...q,[key]:e.target.value}:q)}))}/></td>)}</tr>)}
       </tbody></table></div>
       <button className="primary" disabled={busy||!file}>{busy?"Gerando…":"Baixar documento oficial XLSX"}</button>
     </form>
-    {notice&&<p role="status">{notice}</p>}{error&&<p role="alert" className="error">{error}</p>}
+    {notice&&<p role="status" className="notice">{notice}</p>}{error&&<p role="alert" className="error">{error}</p>}
   </div>;
   return standalone ? <section className="form-section stack"><h2>Gerar documento institucional</h2>{content}</section> : <details className="stack"><summary>Gerar documento institucional de divergência</summary>{content}</details>;
 }

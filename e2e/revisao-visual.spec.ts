@@ -19,6 +19,11 @@ for(const [width,height] of [[1366,768],[390,844]])test("Conferência responsiva
  await openWorkspace(page,"Chamados");
  await expect(page.getByRole("heading",{name:"Chamados",exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ await expect(page.locator(".table-wrap th").first()).toHaveCSS("position","sticky");
+ await expect(page.locator(".table-wrap th.numeric").first()).toHaveCSS("text-align","right");
+ await expect(page.locator(".table-wrap").first()).toHaveCSS("border-top-width","1px");
+ await expect(page.locator(".table-wrap .status").first()).toHaveCSS("border-top-width","1px");
+ await expect(page.locator(".table-wrap").first()).toHaveCSS("font-variant-numeric","tabular-nums");
  await page.screenshot({path:testInfo.outputPath("chamados.png"),fullPage:true,animations:"disabled"});
  await page.getByRole("button",{name:"Reprovados",exact:true}).click();
  await expect(page.getByRole("button",{name:"Reprovados",exact:true})).toHaveAttribute("aria-pressed","true");
@@ -27,5 +32,10 @@ for(const [width,height] of [[1366,768],[390,844]])test("Conferência responsiva
  await expect(page.getByRole("region",{name:"Itens divergentes"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Salvar chamado"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ await expect(page.getByLabel("PLU",{exact:true})).toHaveCSS("border-radius","8px");
  await page.screenshot({path:testInfo.outputPath("divergencia.png"),fullPage:true,animations:"disabled"});
+ await openWorkspace(page,"Importar planilha");
+ await expect(page.getByRole("heading",{name:"Importar chamados"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ await page.screenshot({path:testInfo.outputPath("importacao.png"),fullPage:true,animations:"disabled"});
 });
