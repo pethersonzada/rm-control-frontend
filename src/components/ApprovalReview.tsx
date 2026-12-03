@@ -39,11 +39,11 @@ export function ApprovalReview({candidates}:{candidates:ApprovalCandidate[]}) {
     <p>O reconhecimento de cores é uma evidência candidata. Confirme o chamado exibido no D-Supply e os PLUs antes de gravar. Caso ainda não exista, importe a listagem textual primeiro.</p>
     <form className="stack" onSubmit={e=>{e.preventDefault();void analyze();}}>
       <fieldset disabled={busy}>
+        <legend>Produtos identificados</legend>
         <div className="filter-grid">
           <label>Loja do print<select required value={shop} onChange={e=>{setStore(e.target.value);reset();}}><option value="">Selecione</option>{identity.stores.map(s=><option key={s}>{s}</option>)}</select></label>
           <label>Ocorrência do print<input required value={code} inputMode="numeric" pattern="[0-9]{1,40}" maxLength={40} onChange={e=>{setCode(e.target.value);reset();}}/></label>
         </div>
-        <legend>Produtos identificados</legend>
         {candidates.map(c=><label className="checkbox" key={c.plu}><input type="checkbox" checked={selected.has(c.plu)} onChange={e=>{setSelected(old=>{const next=new Set(old);if(e.target.checked)next.add(c.plu);else next.delete(c.plu);return next;});reset();}}/>{c.plu} · {statusLabel(c.approval)}</label>)}
       </fieldset>
       <button disabled={busy||!shop||!code||!chosen.length}>{busy?"Processando…":"Conferir associação no banco"}</button>

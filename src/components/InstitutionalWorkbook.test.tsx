@@ -13,7 +13,9 @@ it("mostra os intervalos reais e copia o TSV do bloco selecionado",async()=>{
   mocks.plan.mockResolvedValue({inserted:2,updated:0,warnings:[],fingerprint:"abc",blocks:[{range:"A9:D10",text:"a\tb\r\nc\td"}]});
   render(<InstitutionalWorkbook storeNames={{"2":"Exemplo"}}/>);
   fireEvent.change(screen.getByLabelText("Planilha institucional"),{target:{files:[new File(["x"],"modelo.xlsx")]}});
-  fireEvent.click(screen.getByRole("button",{name:"Analisar destinos e alterações"}));
+  const submit=screen.getByRole("button",{name:"Analisar destinos e alterações"});
+  expect(submit).toBeEnabled();
+  fireEvent.submit(submit.closest("form")!);
   await screen.findByText("A9:D10");
   fireEvent.click(screen.getByRole("button",{name:"Copiar A9:D10"}));
   await waitFor(()=>expect(mocks.copy).toHaveBeenCalledWith("a\tb\r\nc\td"));
