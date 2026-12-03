@@ -131,7 +131,7 @@ export function Records() {
           setParams(params);
           setCursors([0]);
         }}>Remover filtro da fila</button></div>}
-        <div className="quick-filters" aria-label="Filtros rápidos">{[["","Todos"],["AGU. ANALISE","Aguardando análise"],["EM ANALISE","Em análise"],["AGU. CONFERENCIA LOJA","Conferência"],["FINALIZADO","Finalizados"],["REPROVADO","Reprovados"]].map(([value,label])=><button type="button" key={value} aria-pressed={status===value&&!queue} onClick={()=>{setStatus(value);setCursors([0]);if(queue){const next=new URLSearchParams(params);next.delete("fila");if(value)next.set("status",value);setParams(next);}}}>{label}</button>)}</div>
+        <div className="quick-filters" aria-label="Filtros rápidos">{[["","Todos"],["AGU. ANALISE","Aguardando análise"],["EM ANALISE","Em análise"],["AGU. CONFERENCIA LOJA","Conferência"],["FINALIZADO","Finalizados"],["REPROVADO","Reprovados"]].map(([value,label])=><button type="button" key={value} aria-pressed={status===value&&!queue} onClick={()=>{setStatus(value);setCursors([0]);if(queue){const next=new URLSearchParams(params);next.delete("fila");if(value)next.set("status",value);else next.delete("status");setParams(next);}}}>{label}</button>)}</div>
         <div className="filter-grid record-filters">
           <label>
             Pesquisar

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
 import { ApprovalReview } from "../components/ApprovalReview";
+import { InstitutionalWorkbook } from "../components/InstitutionalWorkbook";
 import type { ApprovalCandidate, ImportState, Occurrence, Preview } from "../domain/types";
 import { useWorkspace } from "../hooks/workspace";
 import { ApiError, demo } from "../services/api";
@@ -38,6 +39,7 @@ export function ImportPage() {
   const sent = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [completed,setCompleted]=useState(false);
   const active = useRef<AbortController | null>(null);
   const batch = useRef("");
 
@@ -45,6 +47,7 @@ export function ImportPage() {
   useEffect(() => { if (preview) previewHeading.current?.focus(); }, [Boolean(preview)]);
 
   function clear() {
+    setCompleted(false);
     setPreview(null);
     setNotice("");
     setError("");
@@ -81,10 +84,9 @@ export function ImportPage() {
     finally { active.current = null; setBusy(null); }
   }
 
-  async function analyze(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy || sent.current) return;
-    if (source === "workbook" && !mappingStep) {
+  async function inspectMapping() {
+    if(busy || sent.current) return;
+    if (source === "workbook") {
       if (!file || file.size === 0 || file.size > 21_000_000) {
         setError("Selecione um arquivo XLSX de até 21 MB.");
         return;
@@ -105,6 +107,11 @@ export function ImportPage() {
       setError("");
       return;
     }
+  }
+
+  async function analyze(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || sent.current) return;
     clear();
     if (!remote || source === "sample") {
       setPreview(demoPreview(scenario));
@@ -125,7 +132,7 @@ export function ImportPage() {
         source === "workbook"
           ? await remote.workbook(
               file!,
-              String(data.get("sheet") || "").trim(),
+              mappingStep ? String(data.get("sheet") || "").trim() : "",
               data.has("partial"),
               controller.signal,
               Object.fromEntries(Object.entries(mapping).filter(([,value])=>value.trim()).map(([key,value])=>[key,value.trim()])),
@@ -146,6 +153,7 @@ export function ImportPage() {
           const saved = await remote.confirm(result.records,batch.current);
           await client.invalidateQueries();
           discard();
+          setCompleted(true);
           setNotice(`${saved.saved} chamado(s) processado(s). Novos: ${result.comparison?.new ?? 0}. Alterados: ${result.comparison?.updated ?? 0}. Sem alteração: ${result.comparison?.unchanged ?? 0}.`);
         }
       }
@@ -186,6 +194,7 @@ export function ImportPage() {
         : demoSave(scenario);
       await client.invalidateQueries();
       discard();
+      setCompleted(true);
       setNotice(`${result.saved} chamado(s) salvo(s).`);
     } catch (caught) {
       if (caught instanceof ApiError && ([400,401,403,413,422,429].includes(caught.status) || (caught.status===409 && caught.message.includes("depois da prévia")))) sent.current = false;
@@ -200,7 +209,7 @@ export function ImportPage() {
     <>
       <div className="page-heading"><h1>Importar chamados</h1></div>
       {source==="text"&&approvals.length>0&&<ApprovalReview candidates={approvals}/>}
-      <form ref={form} className="form-section stack" onSubmit={analyze} hidden={Boolean(preview)}>
+      <form ref={form} className="form-section stack" onSubmit={analyze} hidden={Boolean(preview)||(!demo&&completed)}>
         <fieldset disabled={busy !== null || sent.current}>
           {(!remote || source === "sample") && (
             <>
@@ -274,7 +283,7 @@ export function ImportPage() {
               )}
               {source === "workbook" && (
                 <>
-                  <div hidden={mappingStep}>
+                  <div>
                   <label htmlFor="workbook">Planilha XLSX de até 21 MB</label>
                   <input
                     type="file"
@@ -283,10 +292,11 @@ export function ImportPage() {
                     required
                     onChange={(event) => {
                       setFile(event.target.files?.[0] || null);
-                      clear();
+                      clear();setMappingStep(false);setSheet("");setMapping({});
                     }}
                   />
                   </div>
+                  {!mappingStep&&<button type="button" disabled={busy!==null||!file} onClick={()=>void inspectMapping()}>Mapear colunas (opcional)</button>}
                   <div className="stack" hidden={!mappingStep}>
                   <label htmlFor="sheet">
                     Nome da aba, se houver mais de uma aba compatível
@@ -312,9 +322,9 @@ export function ImportPage() {
         </fieldset>
         <div className="actions wizard-actions">
           <button className="primary" disabled={busy !== null || sent.current}>
-            {source === "workbook" && !mappingStep ? "Continuar para mapeamento" : "Analisar dados"}
+            Analisar dados
           </button>
-          {source === "workbook" && mappingStep && !busy && <button type="button" onClick={() => setMappingStep(false)}>Voltar ao arquivo</button>}
+          {source === "workbook" && mappingStep && !busy && <button type="button" onClick={() => {setMappingStep(false);setMapping({});setSheet("");}}>Usar detecção automática</button>}
           <button type="button" disabled={busy !== null} onClick={()=>{if(!sent.current||window.confirm("A gravação anterior pode ter sido concluída. Confira os chamados antes de abrir outro lote. Descartar a prévia?"))discard();}}>Limpar importação</button>
           {busy === "analyze" && (
             <button
@@ -336,6 +346,7 @@ export function ImportPage() {
           </p>
         )}
       </form>
+      {!demo&&completed&&<section className="form-section stack"><div className="page-heading"><p role="status" className="notice">{notice}</p><button onClick={discard}>Nova importação</button></div><InstitutionalWorkbook standalone storeNames={{}}/><Link to="/chamados">Voltar à fila</Link></section>}
       {preview && (
         <section className="form-section stack" aria-label="Prévia">
           <h2 ref={previewHeading} tabIndex={-1}>Conferência da importação</h2>

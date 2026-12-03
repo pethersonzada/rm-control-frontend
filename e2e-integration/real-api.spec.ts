@@ -77,7 +77,7 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await openWorkspace(operator,"Importar planilha");
     await operator.getByLabel("Origem dos dados").selectOption("workbook");
     await operator.locator("input[type=file]").setInputFiles(join(root,"historico.xlsx"));
-    await operator.getByRole("button",{name:"Continuar para mapeamento"}).click();
+
     const preview=operator.waitForResponse(r=>r.url().endsWith("/imports/workbook")&&r.request().method()==="POST");
     await operator.getByRole("button",{name:"Analisar dados"}).click();
     const response=await preview;

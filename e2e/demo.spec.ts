@@ -119,7 +119,7 @@ test("usa gestão, chamados e XLSX sem rede após a primeira visita", async ({pa
     name:"sintetica.xlsx", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer:Buffer.from(await book.xlsx.writeBuffer()),
   });
-  await page.getByRole("button",{name:"Continuar para mapeamento"}).click();
+
   await page.getByRole("button",{name:"Analisar dados"}).click();
   await page.getByLabel("Revisei a prévia e autorizo a gravação").check();
   await page.getByRole("button",{name:"Confirmar importação"}).click();
@@ -136,7 +136,7 @@ test("usa gestão, chamados e XLSX sem rede após a primeira visita", async ({pa
 
 test("mantém navegação por teclado e largura da tela", async ({page}) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", {name:"Hoje"})).toBeVisible();
+  await expect(page.getByRole("heading", {name:"Chamados",exact:true})).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", {name:"Ir para o conteúdo"})).toBeFocused();
   await openWorkspace(page,"Indicadores");
