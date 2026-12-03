@@ -1,4 +1,5 @@
 import {StatusWorkbook} from "./StatusWorkbook";
+import { DivergenceDocument } from "./DivergenceDocument";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { FinancialReview } from "./FinancialReview";
 import { TicketHistory } from "./TicketHistory";
@@ -151,6 +152,7 @@ export function RecordTable({
 
                         {onNativeEdit && record.revision && <button onClick={()=>onNativeEdit(record)}>Editar chamado</button>}
                         {sidePanel && onStatus && record.source !== "native" && <StatusWorkbook record={record}/>}
+                        {sidePanel && onStatus && <DivergenceDocument record={record}/>}
                         {onStatus && (
                           <StatusForm record={record} save={onStatus} />
                         )}

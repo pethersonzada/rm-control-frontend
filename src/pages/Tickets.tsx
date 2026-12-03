@@ -1,3 +1,4 @@
+import { DivergenceDocument } from "../components/DivergenceDocument";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -133,6 +134,7 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
     <p role="status" className="notice">{demo ? "Dados salvos nesta demonstração." : "Dados salvos."} A próxima geração de planilha já incluirá este registro.</p>
     <p>Chamado RM {created.code.slice(-10)}</p>
     {created.external_code && <p>Número externo: {created.external_code}</p>}
+    <DivergenceDocument record={created}/>
     <button className="primary" onClick={()=>{onCancel();navigate("/chamados");}}>Voltar aos chamados</button>
   </section>;
   return <>

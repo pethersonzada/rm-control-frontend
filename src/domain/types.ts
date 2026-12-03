@@ -305,3 +305,12 @@ export interface ReceiptInput {
   reason:string|null; ticket:string|null;
 }
 export interface Receipt extends ReceiptInput {id:number;revision:number}
+
+export interface InstitutionalPlan {
+  inserted:number; updated:number; blocks:{range:string;text:string}[]; warnings:string[]; fingerprint:string;
+}
+export interface DivergenceFields {
+  store_name:string; manager:string; responsible:string; supplier:string; invoices:string;
+  quantities:{expected:string;received:string;difference:string}[];
+}
+export interface ApprovalCandidate {plu:string; approval:"APROVADO"|"REPROVADO"}

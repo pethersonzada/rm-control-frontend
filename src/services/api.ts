@@ -230,6 +230,19 @@ export function api(
       const body = new FormData(); body.append("file",file); body.append("store",store);
       return request<Blob>("/imports/consolidation/status",{method:"POST",body},true);
     },
+    institutionalPlan: (file:File,store:string) => {
+      const body=new FormData();body.append("file",file);body.append("store",store);
+      return request<import("../domain/types").InstitutionalPlan>("/imports/consolidation/plan",{method:"POST",body});
+    },
+    institutionalFill: (file:File,store:string,fingerprint:string) => {
+      const body=new FormData();body.append("file",file);body.append("store",store);body.append("fingerprint",fingerprint);
+      return request<Blob>("/imports/consolidation/fill",{method:"POST",body},true);
+    },
+    divergenceDocument: (file:File,record:Occurrence,page:number,details:import("../domain/types").DivergenceFields) => {
+      const body=new FormData();body.append("file",file);body.append("store",record.destination);body.append("code",record.code);
+      body.append("page",String(page));body.append("payload",JSON.stringify(details));
+      return request<Blob>("/imports/divergence/document",{method:"POST",body},true);
+    },
     dailyExport:(store:string,day:string) => request<Blob>("/receipts/gerencial.xlsx?"+new URLSearchParams({store,day}),{},true),
     receipts:(store:string, day:string, offset:number, signal:AbortSignal) =>
       request<{records:Receipt[];next:number|null}>("/receipts?" + new URLSearchParams({store,day,offset:String(offset)}), {signal}),
@@ -315,7 +328,7 @@ export function api(
     },
     readImage: (file: File, signal: AbortSignal) => {
       const body = new FormData(); body.append("file",file);
-      return request<{text:string}>("/imports/image",{method:"POST",body,signal});
+      return request<{text:string;approvals?:import("../domain/types").ApprovalCandidate[]}>("/imports/image",{method:"POST",body,signal});
     },
     clipboard: (text: string, code: string, signal: AbortSignal, store?: string) =>
       preview(
