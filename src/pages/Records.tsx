@@ -4,7 +4,6 @@ import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { TicketForm } from "./Tickets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
-import { InstitutionalWorkbook } from "../components/InstitutionalWorkbook";
 import { QueryState } from "../components/QueryState";
 import { downloadReport } from "../domain/report";
 import { queueLabels, statusLabel, statuses, type Queue, type Filters, type Occurrence } from "../domain/types";
@@ -125,14 +124,15 @@ export function Records() {
   if (editing) return <TicketForm record={editing} onCancel={()=>setEditing(null)}/>;
   return (
     <>
-      <div className="page-heading"><h1>Chamados</h1></div>
-      <section className="panel stack" aria-label="Consulta de chamados">
+      <div className="page-heading"><h1>Chamados</h1>{identity?.role!=="viewer"&&<Link className="primary" to="/importar">+ Novo chamado / Importar</Link>}</div>
+      <section className="stack operation-list" aria-label="Consulta de chamados">
         {queue && <div className="actions"><strong>{queueLabels[queue]}</strong><button type="button" onClick={() => {
           params.delete("fila");
           setParams(params);
           setCursors([0]);
         }}>Remover filtro da fila</button></div>}
-        <div className="filter-grid">
+        <div className="quick-filters" aria-label="Filtros rápidos">{[["","Todos"],["AGU. ANALISE","Aguardando análise"],["EM ANALISE","Em análise"],["AGU. CONFERENCIA LOJA","Conferência"],["FINALIZADO","Finalizados"],["REPROVADO","Reprovados"]].map(([value,label])=><button type="button" key={value} aria-pressed={status===value&&!queue} onClick={()=>{setStatus(value);setCursors([0]);if(queue){const next=new URLSearchParams(params);next.delete("fila");setParams(next);}}}>{label}</button>)}</div>
+        <div className="filter-grid record-filters">
           <label>
             Pesquisar
             <input
@@ -266,7 +266,7 @@ export function Records() {
             A data inicial precisa ser anterior ou igual à final.
           </p>
         )}
-        <div className="actions">
+        <details className="secondary-tools"><summary>Exportações complementares</summary><div className="actions">
           {remote && <button className="secondary" aria-label="Gerar planilha Excel" disabled={invalidDates||exporting} onClick={()=>void exportXlsx()}>Exportar Excel (.xlsx)</button>}
           <button
             className="secondary"
@@ -276,7 +276,6 @@ export function Records() {
             {exporting ? "Exportando…" : "Exportar CSV"}
           </button>
         </div>
-        <InstitutionalWorkbook storeNames={names}/>
         <details><summary>Copiar produtos desta página para a consolidação</summary>
           <label>Colunas de destino<select value={copyBlock} onChange={e => setCopyBlock(e.target.value as keyof typeof consolidationBlocks)}>
             {Object.entries(consolidationBlocks).map(([key,label]) => <option key={key} value={key}>{key} · {label}</option>)}
@@ -285,6 +284,7 @@ export function Records() {
           <button disabled={!data.some(record => record.items.length) || query.isFetching || invalidDates}
             onClick={async () => {try { await navigator.clipboard.writeText(consolidationTsv(data,copyBlock)); setNotice("Produtos copiados para o Excel."); }
               catch { setError("Falha ao copiar. Confira a permissão da área de transferência."); }}}>Copiar bloco {copyBlock}</button>
+        </details>
         </details>
         {error && (
           <p role="alert" className="error">

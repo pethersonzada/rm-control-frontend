@@ -1,9 +1,10 @@
 import { lazy, Suspense, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { Identity } from "./domain/types";
 import { WorkspaceContext } from "./hooks/workspace";
 import { Dashboard } from "./pages/Dashboard";
+import { InstitutionalWorkbook } from "./components/InstitutionalWorkbook";
 import { ImportPage } from "./pages/Import";
 import { Inventory } from "./pages/Inventory";
 import { Records } from "./pages/Records";
@@ -24,11 +25,10 @@ const NewTicket = lazy(() => import("./pages/Tickets"));
 
 const Daily = lazy(() => import("./pages/Daily"));
 const pages = [
-  ["/", "Hoje"],
-  ["/chamados", "Chamados"],
-  ["/importar", "Importar planilha"],
-  ...(!demo ? [["/recebimento","Recebimento diário"]] : []),
-  ["/fornecedores", "Fornecedores conferidos"],
+  ["/chamados", "Operação / Chamados"],
+  ["/chamados/novo", "Divergências"],
+  ["/planilha", "Planilha institucional"],
+  ["/gestao", "Configurações / Modelos"],
 ];
 
 const demoSession = demo ? {
@@ -109,28 +109,11 @@ function Workspace({
           </div>
           <button ref={menuButton} className="nav-toggle" aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(open => !open)}>Menu</button>
           <nav id="workspace-navigation" data-open={menuOpen} aria-label="Navegação principal">
-            {pages
-              .filter(
-                ([path]) =>
-                  path !== "/importar" || canImport,
-              )
-              .map(([path, label]) => (
-                <NavLink key={path} to={path} end className="nav-link" onClick={() => setMenuOpen(false)}>
-                  {label === "Fornecedores conferidos" ? <>Fornecedores<span className="sr-only"> conferidos</span></> : label}
-                </NavLink>
-              ))}
-            <details className="management-nav">
-              <summary>Gestão</summary>
-              {[
-                ["/inventarios","Inventários",true],
-                ["/usuarios","Usuários",canAdmin],
-                ["/lojas","Lojas",canManageStores],
-                ["/catalogo","Catálogo",canManageStores],
-                ["/configuracoes","Configurações",canManageStores],
-              ].filter(([, , allowed]) => allowed).map(([path,label]) =>
-                <NavLink key={String(path)} to={String(path)} className="nav-link" onClick={() => setMenuOpen(false)}>{label}</NavLink>
-              )}
-            </details>
+            {pages.filter(([path])=>path!=="/chamados/novo" || canImport).map(([path,label])=>{
+              const active=path==="/chamados" ? ["/","/chamados","/importar","/recebimento","/fornecedores","/indicadores","/inventarios"].includes(pathname)
+                : path==="/gestao" ? ["/gestao","/usuarios","/lojas","/catalogo","/configuracoes"].includes(pathname) : pathname===path;
+              return <Link key={path} to={path} className={"nav-link"+(active?" active":"")} aria-current={active?"page":undefined} onClick={()=>setMenuOpen(false)}>{label}</Link>;
+            })}
           <div className="aside-bottom">
             {demo ? (
               <button className="secondary" onClick={resetDemo}>
@@ -146,13 +129,13 @@ function Workspace({
         </aside>
         <main id="conteudo" tabIndex={-1}>
           <header className="workspace-header">
-            {pathname === "/" && <label className="store-context"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M9 20v-6h6v6"/></svg>Loja
+            {pathname === "/indicadores" && <label className="store-context"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M9 20v-6h6v6"/></svg>Loja
               <select value={store} onChange={event => setStore(event.target.value)}>
                 <option value="">Todas as lojas</option>
                 {stores.data?.filter(item => item.active).map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select>
             </label>}
-            {canImport && <Link className="primary new-ticket" to="/chamados/novo">Novo chamado</Link>}
+            <span className="workspace-context">Recebimento de mercadorias</span>
             <details className="profile"><summary>Perfil</summary><div>
               <strong>{demo ? "Demonstração" : session?.profile}</strong><small>{role}</small>
             </div></details>
@@ -172,8 +155,25 @@ function Workspace({
               {error}
             </p>
           )}
+          {["/chamados","/importar","/chamados/novo","/recebimento","/fornecedores","/indicadores","/inventarios"].includes(pathname)&&
+            <nav className="context-nav" aria-label="Atalhos da operação">
+              {pathname==="/importar"||pathname==="/chamados/novo" ? <>
+                <Link to="/importar" aria-current={pathname==="/importar"?"page":undefined}>Importar planilha</Link>
+                <Link to="/chamados/novo" aria-current={pathname==="/chamados/novo"?"page":undefined}>Novo chamado</Link>
+                <Link to="/chamados">Chamados</Link>
+              </> : <>
+                {pathname!=="/chamados"&&<Link to="/chamados">Chamados</Link>}
+                {!demo&&<Link to="/recebimento" aria-current={pathname==="/recebimento"?"page":undefined}>Recebimento diário</Link>}
+                <Link to="/fornecedores" aria-current={pathname==="/fornecedores"?"page":undefined}>Fornecedores conferidos</Link>
+                <Link to="/indicadores" aria-current={pathname==="/indicadores"?"page":undefined}>Indicadores</Link>
+                <Link to="/inventarios" aria-current={pathname==="/inventarios"?"page":undefined}>Inventários</Link>
+              </>}
+            </nav>}
           <Routes key={revision}>
-            <Route path="/" element={<Dashboard key={store} store={store} />} />
+            <Route path="/" element={<Navigate to="/chamados" replace/>}/>
+            <Route path="/indicadores" element={<Dashboard key={store} store={store} />} />
+            <Route path="/planilha" element={<><div className="page-heading"><h1>Planilha institucional</h1></div>{canImport && !demo ? <InstitutionalWorkbook standalone storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/> : <p className="empty">{demo?"A consolidação institucional está disponível no ambiente operacional.":"Seu perfil possui acesso de consulta."}</p>}<Link to="/chamados">Consultar chamados</Link></>}/>
+            <Route path="/gestao" element={<><h1>Configurações / Modelos</h1><section className="panel stack settings-index" aria-label="Administração"><h2>Organização</h2>{canAdmin&&<Link to="/usuarios">Usuários</Link>}{canManageStores&&<><Link to="/lojas">Lojas</Link><Link to="/catalogo">Catálogo</Link><Link to="/configuracoes">Configurações</Link></>}<h2>Modelos institucionais</h2><p className="muted">Selecione o arquivo oficial na emissão. O modelo original permanece intacto.</p><Link to="/planilha">Planilha institucional</Link>{canImport&&<Link to="/chamados/novo">Documento de divergências</Link>}</section></>}/>
             <Route path="/chamados" element={<Records key={pathname + search} />} />
             <Route path="/chamados/novo" element={canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />
             <Route path="/configuracoes" element={canManageStores ? <Suspense fallback={<p role="status">Carregando configurações…</p>}><Settings /></Suspense> : <Navigate to="/" replace />} />
