@@ -19,7 +19,7 @@ export function Records() {
   const [search, setSearch] = useState(params.get("buscar") ?? "");
   const [editing, setEditing] = useState<Occurrence | null>(null);
   const delayed = useDeferredValue(search);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(params.get("status") ?? "");
   const [store, setStore] = useState(params.get("loja") ?? "");
   const [reason, setReason] = useState("");
   const [dateField, setDateField] = useState<Filters["date_field"]>("included");
@@ -131,7 +131,7 @@ export function Records() {
           setParams(params);
           setCursors([0]);
         }}>Remover filtro da fila</button></div>}
-        <div className="quick-filters" aria-label="Filtros rápidos">{[["","Todos"],["AGU. ANALISE","Aguardando análise"],["EM ANALISE","Em análise"],["AGU. CONFERENCIA LOJA","Conferência"],["FINALIZADO","Finalizados"],["REPROVADO","Reprovados"]].map(([value,label])=><button type="button" key={value} aria-pressed={status===value&&!queue} onClick={()=>{setStatus(value);setCursors([0]);if(queue){const next=new URLSearchParams(params);next.delete("fila");setParams(next);}}}>{label}</button>)}</div>
+        <div className="quick-filters" aria-label="Filtros rápidos">{[["","Todos"],["AGU. ANALISE","Aguardando análise"],["EM ANALISE","Em análise"],["AGU. CONFERENCIA LOJA","Conferência"],["FINALIZADO","Finalizados"],["REPROVADO","Reprovados"]].map(([value,label])=><button type="button" key={value} aria-pressed={status===value&&!queue} onClick={()=>{setStatus(value);setCursors([0]);if(queue){const next=new URLSearchParams(params);next.delete("fila");if(value)next.set("status",value);setParams(next);}}}>{label}</button>)}</div>
         <div className="filter-grid record-filters">
           <label>
             Pesquisar

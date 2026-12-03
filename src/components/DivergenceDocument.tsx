@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { demo } from "../services/api";
 import { useWorkspace } from "../hooks/workspace";
 import type { Occurrence, DivergenceFields } from "../domain/types";
 import { downloadXlsx } from "./InstitutionalWorkbook";
@@ -19,7 +20,7 @@ export function DivergenceDocument({record,standalone=false}:{record:Occurrence;
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
-  if(!remote||!identity||identity.role==="viewer"||!record.items.length)return null;
+  if(demo||!remote||!identity||identity.role==="viewer"||!record.items.length)return null;
   const pages=Math.ceil(record.items.length/12);
   const items=record.items.slice((page-1)*12,page*12);
   async function generate(){

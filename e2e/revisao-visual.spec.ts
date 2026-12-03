@@ -5,6 +5,9 @@ for(const [width,height] of [[1366,768],[390,844]])test("Conferência responsiva
  await page.setViewportSize({width,height});
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/");
+ await expect(page.getByRole("heading",{name:"Chamados",exact:true})).toBeVisible();
+ await expect(page.locator("#workspace-navigation .nav-link")).toHaveCount(4);
+ await openWorkspace(page,"Indicadores");
  await expect(page.getByRole("heading",{name:"Hoje",exact:true})).toBeVisible();
  await expect(page.locator(".dashboard-operation")).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -17,4 +20,12 @@ for(const [width,height] of [[1366,768],[390,844]])test("Conferência responsiva
  await expect(page.getByRole("heading",{name:"Chamados",exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  await page.screenshot({path:testInfo.outputPath("chamados.png"),fullPage:true,animations:"disabled"});
+ await page.getByRole("button",{name:"Reprovados",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Reprovados",exact:true})).toHaveAttribute("aria-pressed","true");
+ await openWorkspace(page,"Novo chamado");
+ await expect(page.getByRole("heading",{name:"Dados da nota e carga"})).toBeVisible();
+ await expect(page.getByRole("region",{name:"Itens divergentes"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Salvar chamado"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ await page.screenshot({path:testInfo.outputPath("divergencia.png"),fullPage:true,animations:"disabled"});
 });
