@@ -220,9 +220,10 @@ export function api(
     editTicket: (code: string, ticket: TicketInput, revision: number) => request<Occurrence>("/tickets/" + encodeURIComponent(code), {
       method: "PUT", body: JSON.stringify({...ticket, revision}),
     }),
-    copyStatusWorkbook: (file:File,row:number,record:Occurrence,plu:string) => {
-      const body=new FormData();body.append("file",file);body.append("row",String(row));body.append("code",record.code);
-      body.append("store",record.destination);body.append("plu",plu);
+    copyStatusWorkbook: (file:File,row:number | null,record:Occurrence,plu:string | null) => {
+      const body=new FormData();body.append("file",file);body.append("code",record.code);
+      body.append("store",record.destination);
+      if(row !== null && plu !== null) { body.append("row",String(row));body.append("plu",plu); }
       return request<Blob>("/imports/consolidation/status",{method:"POST",body},true);
     },
     dailyExport:(store:string,day:string) => request<Blob>("/receipts/gerencial.xlsx?"+new URLSearchParams({store,day}),{},true),
