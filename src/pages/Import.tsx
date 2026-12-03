@@ -339,7 +339,7 @@ export function ImportPage() {
         {busy === "analyze" && (
           <div role="status"><p>Enviando e analisando dados…</p><progress aria-label="Processando a importação" /></div>
         )}
-        {notice && <div className="notice actions"><p role="status">{notice}</p>{!demo&&<Link to="/planilha">Copiar ou gerar Excel</Link>}</div>}
+        {notice && (demo||!completed) && <div className="notice actions"><p role="status">{notice}</p>{!demo&&<Link to="/planilha">Copiar ou gerar Excel</Link>}</div>}
         {!preview && error && (
           <p role="alert" className="error">
             {error}
