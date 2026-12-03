@@ -81,11 +81,11 @@ export function RecordTable({
                     {storeNames[record.destination] ?? record.destination}
                     <small>{record.load || "—"}</small>
                   </td>
-                  <td>{record.reason || "—"}</td>
+                  <td>{onEdit ? <input aria-label={"Motivo "+record.code} maxLength={200} value={record.reason} onChange={e=>onEdit({...record,reason:e.target.value})}/> : record.reason || "—"}</td>
                   <td>{record.included_at || "—"}</td>
                   <td>{record.received_at || "—"}</td>
                   <td>
-                    <span className="status" data-tone={pending.has(record.status) ? "pending" : record.status === "APROVADO" ? "approved" : "closed"}>{statusLabel(record.status)}</span>
+                    {onEdit ? <select aria-label={"Status "+record.code} value={record.status} onChange={e=>onEdit({...record,status:e.target.value})}>{[...new Set([record.status,...statuses])].map(status=><option key={status} value={status}>{statusLabel(status)}</option>)}</select> : <span className="status" data-tone={pending.has(record.status) ? "pending" : record.status === "APROVADO" || record.status === "FINALIZADO" ? "approved" : record.status==="REPROVADO"?"rejected":"closed"}>{statusLabel(record.status)}</span>}
                     {record.official_status && <small>Oficial: {statusLabel(record.official_status)}</small>}
                     {record.is_test && <small>Teste</small>}
                     {record.due_at && (
@@ -115,42 +115,6 @@ export function RecordTable({
                             )
                             .join(", ") || "—"}
                         </p>
-                        {onEdit && (
-                          <div className="inline-form">
-                            <label>
-                              Motivo na prévia
-                              <input
-                                maxLength={200}
-                                value={record.reason}
-                                onChange={(event) =>
-                                  onEdit({
-                                    ...record,
-                                    reason: event.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-                            <label>
-                              Status na prévia
-                              <select
-                                value={record.status}
-                                onChange={(event) =>
-                                  onEdit({
-                                    ...record,
-                                    status: event.target.value,
-                                  })
-                                }
-                              >
-                                {[...new Set([record.status, ...statuses])].map(
-                                  (status) => (
-                                    <option key={status}>{status}</option>
-                                  ),
-                                )}
-                              </select>
-                            </label>
-                          </div>
-                        )}
-
                         {onNativeEdit && record.revision && <button onClick={()=>onNativeEdit(record)}>Editar chamado</button>}
                         {sidePanel && onStatus && record.source !== "native" && <StatusWorkbook record={record}/>}
                         {sidePanel && onStatus && <DivergenceDocument record={record}/>}
@@ -158,20 +122,11 @@ export function RecordTable({
                           <StatusForm record={record} save={onStatus} />
                         )}
                         <p className="muted">Acompanhamento: {statusLabel(record.status)} · Status oficial: {record.official_status?statusLabel(record.official_status):"Sem evidência registrada"}</p>
-                        <ul>
-                          {record.items.map((item, index) => (
-                            <li key={index}>
-                              {item.code} · {item.description} · {item.quantity}{" "}
-                              {item.package} · <span className="money">{item.total == null ? <em>Sem valor</em> : money(item.total)}</span>
-                              {item.official_approval && <small>Decisão oficial do produto: {statusLabel(item.official_approval)}</small>}
-                              {item.unit_value != null && (
-                                <small>
-                                  Valor unitário {money(item.unit_value)}
-                                </small>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="table-wrap entry-table detail-items" role="region" aria-label="Produtos do chamado" tabIndex={0}><table><thead><tr><th scope="col">Produto</th><th scope="col">Embalagem</th><th scope="col">Quantidade</th><th scope="col">Valor total</th><th scope="col">Aprovação</th></tr></thead><tbody>
+                        {record.items.map((item,index)=><tr key={index}><td>{item.code} · {item.description}</td><td>{item.package}</td>
+                        <td>{onEdit?<input aria-label={"Quantidade "+item.code} inputMode="decimal" value={item.quantity} onChange={e=>onEdit({...record,items:record.items.map((p,i)=>i===index?{...p,quantity:e.target.value.replace(",",".")}:p)})}/>:item.quantity}</td>
+                        <td>{onEdit?<input aria-label={"Valor total "+item.code} inputMode="decimal" value={item.total??""} onChange={e=>onEdit({...record,items:record.items.map((p,i)=>i===index?{...p,total:e.target.value===""?null:e.target.value.replace(",",".")}:p)})}/>:<span className="money">{item.total==null?<em>Sem valor</em>:money(item.total)}</span>}{item.unit_value!=null&&<small>Unitário {money(item.unit_value)}</small>}</td><td>{item.official_approval?statusLabel(item.official_approval):"—"}</td></tr>)}
+                        </tbody></table></div>
                         {showHistory && <><FinancialReview key={"finance"+key} record={record}/><TicketHistory key={key} record={record}/></>}
                       </RecordDetails>
                     </td>
