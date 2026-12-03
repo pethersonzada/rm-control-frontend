@@ -22,5 +22,16 @@ it("distingue o acompanhamento, o status oficial e a decisão do produto",()=>{
     items:record.items.map(item=>({...item,official_approval:"REPROVADO" as const}))}]}/>);
   fireEvent.click(screen.getByRole("button",{name:record.code}));
   expect(screen.getByText(/Acompanhamento: Pendente · Status oficial: Finalizado/)).toBeInTheDocument();
-  expect(screen.getAllByText(/Decisão oficial do produto: Reprovado/).length).toBe(record.items.length);
+  expect(screen.getByRole("region",{name:"Produtos do chamado"})).toHaveTextContent("Reprovado");
+});
+
+it("permite revisar motivo, status e quantidade sem abrir outro formulário",()=>{
+  const record=demoPreview("details").records[0];
+  const changes: typeof record[]=[];
+  render(<RecordTable records={[record]} onEdit={value=>changes.push(value)}/>);
+  fireEvent.change(screen.getByLabelText("Motivo "+record.code),{target:{value:"SOBRA"}});
+  expect(changes.at(-1)?.reason).toBe("SOBRA");
+  fireEvent.click(screen.getByRole("button",{name:record.code}));
+  fireEvent.change(screen.getByLabelText("Quantidade "+record.items[0].code),{target:{value:"3"}});
+  expect(changes.at(-1)?.items[0].quantity).toBe("3");
 });

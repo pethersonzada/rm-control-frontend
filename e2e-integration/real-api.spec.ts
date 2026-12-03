@@ -40,30 +40,31 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await page.getByRole("button",{name:"Salvar permissões"}).click();
     await expect(page.getByText("Nenhuma solicitação pendente.")).toBeVisible();
     await operator.getByRole("button",{name:"Verificar acesso novamente"}).click();
-    await expect(operator.getByRole("heading",{name:"Hoje"})).toBeVisible();
+    await expect(operator.getByRole("heading",{name:"Chamados"})).toBeVisible();
     await expect(operator.getByRole("link",{name:"Usuários",exact:true})).toHaveCount(0);
     const denied=await request.get(api+"/occurrences?store=2",{headers:{Authorization:"Bearer "+tokens.operator}});
     expect(denied.status()).toBe(403);
     await openWorkspace(operator,"Chamados");
-    await operator.getByRole("link",{name:"Novo chamado"}).click();
+    await openWorkspace(operator,"Novo chamado");
     await operator.getByLabel("Loja",{exact:true}).selectOption("7");
     await operator.getByLabel("Data de recebimento").fill("2026-01-08");
     await operator.getByLabel("Tipo de divergência").selectOption("FALTA");
-    await operator.getByRole("button",{name:"Continuar"}).click();
+
     await operator.getByLabel("PLU",{exact:true}).fill("000123");
     await operator.getByLabel("Descrição",{exact:true}).fill("Produto integração");
     await operator.getByLabel("Embalagem / volume").fill("CX-12");
     await operator.getByLabel("Quantidade divergente").fill("2");
     await operator.getByLabel("Valor total informado (R$)").fill("12,34");
-    await operator.getByRole("button",{name:"Continuar"}).click();
-    await operator.getByRole("button",{name:"Continuar"}).click();
+
+
     await operator.getByRole("button",{name:"Salvar chamado"}).click();
     await expect(operator.getByRole("heading",{name:"Chamado registrado"})).toBeVisible();
     await operator.getByRole("button",{name:"Voltar aos chamados"}).click();
     await operator.reload();
     await expect(operator.getByText("1 chamado(s) nesta página.")).toBeVisible();
     const download=operator.waitForEvent("download");
-    await operator.getByRole("button",{name:"Gerar planilha Excel"}).click();
+    await operator.getByText("Exportações complementares",{exact:true}).click();
+  await operator.getByRole("button",{name:"Gerar planilha Excel"}).click();
     const path=await(await download).path();
     expect((await readFile(path!)).subarray(0,4).toString("hex")).toBe("504b0304");
     await openWorkspace(operator,"Fornecedores conferidos");
@@ -76,7 +77,7 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await openWorkspace(operator,"Importar planilha");
     await operator.getByLabel("Origem dos dados").selectOption("workbook");
     await operator.locator("input[type=file]").setInputFiles(join(root,"historico.xlsx"));
-    await operator.getByRole("button",{name:"Continuar para mapeamento"}).click();
+
     const preview=operator.waitForResponse(r=>r.url().endsWith("/imports/workbook")&&r.request().method()==="POST");
     await operator.getByRole("button",{name:"Analisar dados"}).click();
     const response=await preview;

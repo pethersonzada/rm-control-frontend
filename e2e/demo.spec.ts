@@ -12,7 +12,7 @@ test("importa cenários, filtra, exporta, concilia e restaura dados somente no n
   });
   expect(await context.cookies()).toHaveLength(0);
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", {name:"Hoje"})).toBeVisible();
+  await expect(page.getByRole("heading", {name:"Chamados",exact:true})).toBeVisible();
   await openWorkspace(page,"Importar planilha");
   await expect(page.locator('input[type="file"],textarea')).toHaveCount(0);
   for (const scenario of ["list","details","history"]) {
@@ -31,6 +31,7 @@ test("importa cenários, filtra, exporta, concilia e restaura dados somente no n
   await expect(page.getByRole("dialog").getByText(/R\$ 20,10/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", {name:"90001"})).toBeFocused();
+  await page.getByText("Exportações complementares",{exact:true}).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", {name:"Exportar CSV"}).click(),
@@ -58,23 +59,23 @@ test("usa gestão, chamados e XLSX sem rede após a primeira visita", async ({pa
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading",{name:"Hoje"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Chamados",exact:true})).toBeVisible();
+  await openWorkspace(page,"Indicadores");
   await page.getByRole("link",{name:/Sem valor/}).click();
   await expect(page.getByText("7 chamado(s) nesta página.")).toBeVisible();
 
-  await page.getByRole("link",{name:"Novo chamado"}).click();
+  await openWorkspace(page,"Novo chamado");
   await page.getByLabel("Data de recebimento").fill("2026-11-30");
   await page.getByLabel("Tipo de divergência").selectOption("FALTA");
   await page.reload();
   await expect(page.getByLabel("Data de recebimento")).toHaveValue("2026-11-30");
-  const next = page.getByRole("button",{name:"Continuar"});
-  await next.click();
+
   await page.getByLabel("PLU",{exact:true}).fill("701");
   await page.getByRole("button",{name:"Buscar PLU no catálogo"}).click();
   await expect(page.getByLabel("Descrição",{exact:true})).toHaveValue("Produto sintético 1");
   await page.getByLabel("Quantidade divergente").fill("2");
-  await next.click();
-  await next.click();
+
+
   await expect(page.getByText(/Sem valor informado/)).toBeVisible();
   await page.getByRole("button",{name:"Salvar chamado"}).click();
   await expect(page.getByRole("heading",{name:"Chamado registrado"})).toBeVisible();
@@ -85,14 +86,15 @@ test("usa gestão, chamados e XLSX sem rede após a primeira visita", async ({pa
   await page.getByRole("button",{name:"Salvar status"}).click();
   await expect(page.getByText("Status alterado",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Editar chamado"}).click();
-  await next.click();
+
   await page.getByLabel("Quantidade divergente").fill("3");
-  await next.click();
-  await next.click();
+
+
   await page.getByRole("button",{name:"Salvar alterações"}).click();
   await expect(page.getByRole("heading",{name:"Chamado atualizado"})).toBeVisible();
   await page.getByRole("button",{name:"Voltar aos chamados"}).click();
   const download = page.waitForEvent("download");
+  await page.getByText("Exportações complementares",{exact:true}).click();
   await page.getByRole("button",{name:"Gerar planilha Excel"}).click();
   expect((await readFile((await (await download).path())!)).subarray(0,4).toString("hex")).toBe("504b0304");
 
@@ -117,7 +119,7 @@ test("usa gestão, chamados e XLSX sem rede após a primeira visita", async ({pa
     name:"sintetica.xlsx", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer:Buffer.from(await book.xlsx.writeBuffer()),
   });
-  await page.getByRole("button",{name:"Continuar para mapeamento"}).click();
+
   await page.getByRole("button",{name:"Analisar dados"}).click();
   await page.getByLabel("Revisei a prévia e autorizo a gravação").check();
   await page.getByRole("button",{name:"Confirmar importação"}).click();
@@ -134,9 +136,10 @@ test("usa gestão, chamados e XLSX sem rede após a primeira visita", async ({pa
 
 test("mantém navegação por teclado e largura da tela", async ({page}) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", {name:"Hoje"})).toBeVisible();
+  await expect(page.getByRole("heading", {name:"Chamados",exact:true})).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", {name:"Ir para o conteúdo"})).toBeFocused();
+  await openWorkspace(page,"Indicadores");
   await expect(page.getByRole("heading", {name:"Financeiro"})).toBeVisible();
   const analysis = await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
   expect(analysis.violations).toEqual([]);

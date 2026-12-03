@@ -8,7 +8,7 @@ export function downloadXlsx(blob: Blob, name: string) {
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
-export function InstitutionalWorkbook({storeNames}:{storeNames:Record<string,string>}) {
+export function InstitutionalWorkbook({storeNames,standalone=false}:{storeNames:Record<string,string>;standalone?:boolean}) {
   const {remote,identity}=useWorkspace();
   const [file,setFile]=useState<File|null>(null);
   const [store,setStore]=useState("");
@@ -36,28 +36,29 @@ export function InstitutionalWorkbook({storeNames}:{storeNames:Record<string,str
     }catch(e){setError((e as Error).message);}
     finally{setBusy(false);}
   }
-  return <details className="stack">
-    <summary>Consolidação institucional: inserir e atualizar</summary>
-    <p>Use o arquivo oficial atual. A análise localiza linhas livres e células de situação sem escrever sobre fórmulas.</p>
+  const content=<div className="stack">
+    <p className="muted">Envie o Excel oficial para localizar os destinos sem alterar fórmulas.</p>
     <form className="stack" onSubmit={e=>{e.preventDefault();void analyze();}}>
       <label>Planilha institucional<input type="file" accept=".xlsx" required disabled={busy} onChange={e=>{setFile(e.target.files?.[0]??null);reset();}}/></label>
       <label>Loja<select required value={selected} disabled={busy} onChange={e=>{setStore(e.target.value);reset();}}>
         <option value="">Selecione</option>{identity.stores.map(s=><option value={s} key={s}>{storeNames[s]??s}</option>)}
       </select></label>
-      <button className="primary" disabled={busy||!file||!selected}>{busy?"Processando…":"Analisar destinos e alterações"}</button>
+      <button className={plan?"secondary":"primary"} disabled={busy||!file||!selected}>{busy?"Processando…":"Analisar destinos e alterações"}</button>
     </form>
     {plan&&<section className="stack" aria-label="Prévia institucional">
       <p><strong>{plan.inserted}</strong> linhas novas · <strong>{plan.updated}</strong> situações atualizadas</p>
       {plan.warnings.length>0&&<ul>{plan.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul>}
-      <p>Abra Consolidação_Chamados na planilha enviada. Cole cada bloco a partir da primeira célula indicada, sem incluir células intermediárias com fórmulas. Confira o recálculo no Excel.</p>
-      {plan.blocks.slice(part*30,(part+1)*30).map((block,i)=><div className="actions" key={block.range+"-"+i}>
+      <p className="muted">Aba Consolidação_Chamados · Cole cada bloco na primeira célula indicada.</p><div className="paste-blocks">
+      {plan.blocks.slice(part*30,(part+1)*30).map((block,i)=><div className="paste-block" key={block.range+"-"+i}>
         <strong>{block.range}</strong><span className="muted">{block.text.split("\r\n").length} linha(s)</span>
-        <button type="button" disabled={busy} onClick={async()=>{try{await navigator.clipboard.writeText(block.text);setNotice("Copiado. Cole em "+block.range+".");setError("");}catch{setError("Não foi possível acessar a área de transferência.");}}}>Copiar {block.range}</button>
+        <button type="button" disabled={busy} onClick={async()=>{try{await navigator.clipboard.writeText(block.text);setNotice("Copiado para o Excel. Cole em "+block.range+".");setError("");}catch{setError("Não foi possível acessar a área de transferência.");}}}>Copiar {block.range}</button>
       </div>)}
+      </div>
       {plan.blocks.length>30&&<div className="actions"><button disabled={part===0} onClick={()=>setPart(part-1)}>Anterior</button><span>Página {part+1}</span><button disabled={(part+1)*30>=plan.blocks.length} onClick={()=>setPart(part+1)}>Próxima</button></div>}
       <button className="primary" disabled={busy||plan.blocks.length===0} onClick={()=>void generate()}>Gerar Excel institucional atualizado</button>
     </section>}
     {notice&&<p role="status">{notice}</p>}
     {error&&<p role="alert" className="error">{error}</p>}
-  </details>;
+  </div>;
+  return standalone?<section className="form-section stack">{content}</section>:<details className="stack"><summary>Consolidação institucional: inserir e atualizar</summary>{content}</details>;
 }
