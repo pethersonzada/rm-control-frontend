@@ -86,3 +86,10 @@ Execute `npm run build:demo` e depois `npm run preview`. Abra o endereço inform
 ## Evolução do recebimento
 
 Consulte [arquitetura](ARCHITECTURE.md), [regras operacionais](BUSINESS_RULES.md) e [design](DESIGN.md).
+
+
+### Fluxo institucional P0
+
+Em Chamados, abra a consolidação institucional, envie a versão oficial da planilha e selecione a loja. Confira as linhas novas e situações alteradas; copie cada intervalo para o Excel ou gere uma cópia preservada. Após criar um chamado ou abrir seus detalhes, use a emissão de divergências e informe quantidades de NF/conferência quando conhecidas. O XLSX mantém o formulário e a área de impressão; salve a aba como PDF pelo Excel.
+
+Em Importar, o print pode produzir candidatos de decisão por cor. Selecione a ocorrência e a loja, revise a associação de cada PLU e confirme; decisões anteriores diferentes exigem confirmação explícita. Status oficial, acompanhamento interno e decisão de produto são exibidos separadamente.

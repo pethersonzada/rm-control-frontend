@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
-import type { ImportState, Occurrence, Preview } from "../domain/types";
+import { ApprovalReview } from "../components/ApprovalReview";
+import type { ApprovalCandidate, ImportState, Occurrence, Preview } from "../domain/types";
 import { useWorkspace } from "../hooks/workspace";
 import { ApiError, demo } from "../services/api";
 import {
@@ -19,6 +20,7 @@ export function ImportPage() {
   const client = useQueryClient();
   const [scenario, setScenario] = useState<Scenario>("list");
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [approvals,setApprovals]=useState<ApprovalCandidate[]>([]);
   const [part, setPart] = useState(0);
   const [mappingStep, setMappingStep] = useState(false);
   const previewHeading = useRef<HTMLHeadingElement>(null);
@@ -52,6 +54,7 @@ export function ImportPage() {
   function discard() {
     clear();
     form.current?.reset();
+    setApprovals([]);
     setFile(null);
     setMappingStep(false);
     setMapping({});
@@ -64,13 +67,14 @@ export function ImportPage() {
     if (image.size > 5_000_000) { setError("Envie uma imagem de até 5 MB."); return; }
     if (clipboardField.current?.value && !window.confirm("Substituir o texto atual pela leitura do print?")) return;
     const controller = new AbortController();
-    active.current = controller; clear(); setBusy("analyze");
+    active.current = controller; clear(); setApprovals([]); setBusy("analyze");
     try {
       const result = await remote.readImage(image,controller.signal);
       if (clipboardField.current && !controller.signal.aborted) {
         setAutoApply(false);
         clipboardField.current.value = result.text;
-        setNotice(result.text ? "Revise o texto e as colunas antes de analisar. A transcrição não confirma aprovação." : "Nenhum texto legível. Cole a listagem original.");
+        setApprovals(result.approvals??[]);
+        setNotice(result.text ? "Revise o texto e os candidatos de aprovação antes de analisar. As cores não modificam o status oficial do chamado." : "Nenhum texto legível. Cole a listagem original.");
       }
     } catch (e) { if (!controller.signal.aborted) setError((e as Error).message); }
     finally { active.current = null; setBusy(null); }
@@ -199,6 +203,7 @@ export function ImportPage() {
           <li key={label} aria-current={index === (notice && !preview ? 4 : preview ? editing ? 3 : 2 : mappingStep ? 1 : 0) ? "step" : undefined}>{label}</li>
         ))}
       </ol></nav>}
+      {source==="text"&&approvals.length>0&&<ApprovalReview candidates={approvals}/>}
       <form ref={form} className="panel stack" onSubmit={analyze} hidden={source === "workbook" && Boolean(preview)}>
         <fieldset disabled={busy !== null || sent.current}>
           {(!remote || source === "sample") && (

@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { TicketForm } from "./Tickets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
-import { StatusWorkbook } from "../components/StatusWorkbook";
+import { InstitutionalWorkbook } from "../components/InstitutionalWorkbook";
 import { QueryState } from "../components/QueryState";
 import { downloadReport } from "../domain/report";
 import { queueLabels, statusLabel, statuses, type Queue, type Filters, type Occurrence } from "../domain/types";
@@ -276,7 +276,7 @@ export function Records() {
             {exporting ? "Exportando…" : "Exportar CSV"}
           </button>
         </div>
-        <StatusWorkbook storeNames={names}/>
+        <InstitutionalWorkbook storeNames={names}/>
         <details><summary>Copiar produtos desta página para a consolidação</summary>
           <label>Colunas de destino<select value={copyBlock} onChange={e => setCopyBlock(e.target.value as keyof typeof consolidationBlocks)}>
             {Object.entries(consolidationBlocks).map(([key,label]) => <option key={key} value={key}>{key} · {label}</option>)}

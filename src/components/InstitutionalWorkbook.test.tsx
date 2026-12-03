@@ -1,0 +1,23 @@
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { InstitutionalWorkbook } from "./InstitutionalWorkbook";
+
+const mocks=vi.hoisted(()=>({plan:vi.fn(),fill:vi.fn(),copy:vi.fn()}));
+vi.mock("../hooks/workspace",()=>({useWorkspace:()=>({
+  remote:{institutionalPlan:mocks.plan,institutionalFill:mocks.fill},identity:{role:"importer",stores:["2"]}
+})}));
+afterEach(()=>{cleanup();vi.clearAllMocks();});
+it("mostra os intervalos reais e copia o TSV do bloco selecionado",async()=>{
+  Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:mocks.copy.mockResolvedValue(undefined)}});
+  mocks.plan.mockResolvedValue({inserted:2,updated:0,warnings:[],fingerprint:"abc",blocks:[{range:"A9:D10",text:"a\tb\r\nc\td"}]});
+  render(<InstitutionalWorkbook storeNames={{"2":"Exemplo"}}/>);
+  fireEvent.change(screen.getByLabelText("Planilha institucional"),{target:{files:[new File(["x"],"modelo.xlsx")]}});
+  const submit=screen.getByRole("button",{name:"Analisar destinos e alterações"});
+  expect(submit).toBeEnabled();
+  fireEvent.submit(submit.closest("form")!);
+  await screen.findByText("A9:D10");
+  fireEvent.click(screen.getByRole("button",{name:"Copiar A9:D10"}));
+  await waitFor(()=>expect(mocks.copy).toHaveBeenCalledWith("a\tb\r\nc\td"));
+  expect(screen.getByRole("button",{name:"Gerar Excel institucional atualizado"})).toBeEnabled();
+});
