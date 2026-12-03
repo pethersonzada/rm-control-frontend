@@ -226,6 +226,10 @@ export function api(
       if(row !== null && plu !== null) { body.append("row",String(row));body.append("plu",plu); }
       return request<Blob>("/imports/consolidation/status",{method:"POST",body},true);
     },
+    copyStoreStatuses: (file:File,store:string) => {
+      const body = new FormData(); body.append("file",file); body.append("store",store);
+      return request<Blob>("/imports/consolidation/status",{method:"POST",body},true);
+    },
     dailyExport:(store:string,day:string) => request<Blob>("/receipts/gerencial.xlsx?"+new URLSearchParams({store,day}),{},true),
     receipts:(store:string, day:string, offset:number, signal:AbortSignal) =>
       request<{records:Receipt[];next:number|null}>("/receipts?" + new URLSearchParams({store,day,offset:String(offset)}), {signal}),
