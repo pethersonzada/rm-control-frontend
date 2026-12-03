@@ -8,7 +8,7 @@ function quantities(record:Occurrence,page:number):DivergenceFields["quantities"
     expected:"",received:"",difference:item.quantity.replace(".",",")+" "+item.package
   }));
 }
-export function DivergenceDocument({record}:{record:Occurrence}) {
+export function DivergenceDocument({record,standalone=false}:{record:Occurrence;standalone?:boolean}) {
   const {remote,identity}=useWorkspace();
   const [page,setPage]=useState(1);
   const [file,setFile]=useState<File|null>(null);
@@ -32,8 +32,7 @@ export function DivergenceDocument({record}:{record:Occurrence}) {
     finally{setBusy(false);}
   }
   const textFields=[["store_name","Nome da loja"],["manager","Gerente"],["responsible","Responsável RM"],["supplier","Fornecedor / CD"],["invoices","Notas fiscais de origem"]] as const;
-  return <details className="stack"><summary>Gerar documento institucional de divergência</summary>
-    <p>Envie o Excel institucional original. A cópia preserva a aba oficial, suas assinaturas e a área de impressão.</p>
+  const content=<div className="stack"><p className="muted">Use o modelo oficial. Apenas os campos de preenchimento serão alterados.</p>
     <form className="stack" onSubmit={e=>{e.preventDefault();void generate();}}>
       <label>Modelo oficial<input required type="file" accept=".xlsx" disabled={busy} onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
       <fieldset disabled={busy} className="filter-grid">
@@ -42,14 +41,12 @@ export function DivergenceDocument({record}:{record:Occurrence}) {
       {pages>1&&<label>Página de produtos<select disabled={busy} value={page} onChange={e=>{const n=Number(e.target.value);setPage(n);setFields(old=>({...old,quantities:quantities(record,n)}));setNotice("");}}>
         {Array.from({length:pages},(_,i)=><option key={i} value={i+1}>{i+1} de {pages}</option>)}
       </select></label>}
-      <p>Informe as quantidades originais e as unidades conforme a conferência. Dados ausentes permanecem vazios; o sistema não presume fatores de embalagem.</p>
-      {items.map((item,i)=><fieldset className="stack" disabled={busy} key={item.code+"-"+i}>
-        <legend>{item.code} · {item.description}</legend>
-        <p className="muted">Divergência registrada: {item.quantity} {item.package}</p>
-        <div className="filter-grid">{([["expected","Qtd. NF"],["received","Qtd. conferida"],["difference","Qtd. divergente"]] as const).map(([key,label])=><label key={key}>{label}<input maxLength={80} value={fields.quantities[i]?.[key]??""} onChange={e=>setFields(old=>({...old,quantities:old.quantities.map((q,j)=>j===i?{...q,[key]:e.target.value}:q)}))}/></label>)}</div>
-      </fieldset>)}
+      <div className="table-wrap entry-table" role="region" aria-label="Quantidades para o documento" tabIndex={0}><table><thead><tr><th scope="col">Produto</th><th scope="col">Qtd. NF</th><th scope="col">Qtd. conferida</th><th scope="col">Qtd. divergente</th></tr></thead><tbody>
+        {items.map((item,i)=><tr key={item.code+"-"+i}><td>{item.code} · {item.description}<small>{item.quantity} {item.package}</small></td>{([["expected","Qtd. NF"],["received","Qtd. conferida"],["difference","Qtd. divergente"]] as const).map(([key,label])=><td key={key}><input aria-label={label+" "+item.code} disabled={busy} maxLength={80} value={fields.quantities[i]?.[key]??""} onChange={e=>setFields(old=>({...old,quantities:old.quantities.map((q,j)=>j===i?{...q,[key]:e.target.value}:q)}))}/></td>)}</tr>)}
+      </tbody></table></div>
       <button className="primary" disabled={busy||!file}>{busy?"Gerando…":"Baixar documento oficial XLSX"}</button>
     </form>
     {notice&&<p role="status">{notice}</p>}{error&&<p role="alert" className="error">{error}</p>}
-  </details>;
+  </div>;
+  return standalone ? <section className="form-section stack"><h2>Gerar documento institucional</h2>{content}</section> : <details className="stack"><summary>Gerar documento institucional de divergência</summary>{content}</details>;
 }
