@@ -22,10 +22,12 @@ const Suppliers = lazy(() => import("./pages/Suppliers"));
 const Catalog = lazy(() => import("./pages/Catalog"));
 const NewTicket = lazy(() => import("./pages/Tickets"));
 
+const Daily = lazy(() => import("./pages/Daily"));
 const pages = [
   ["/", "Hoje"],
   ["/chamados", "Chamados"],
   ["/importar", "Importar planilha"],
+  ...(!demo ? [["/recebimento","Recebimento diário"]] : []),
   ["/fornecedores", "Fornecedores conferidos"],
 ];
 
@@ -175,6 +177,7 @@ function Workspace({
             <Route path="/chamados" element={<Records key={pathname + search} />} />
             <Route path="/chamados/novo" element={canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />
             <Route path="/configuracoes" element={canManageStores ? <Suspense fallback={<p role="status">Carregando configurações…</p>}><Settings /></Suspense> : <Navigate to="/" replace />} />
+            {!demo && <Route path="/recebimento" element={<Suspense fallback={<p role="status">Carregando recebimento…</p>}><Daily/></Suspense>}/>}
             <Route path="/fornecedores" element={session ? <Suspense fallback={<p role="status">Carregando conferências…</p>}><Suppliers /></Suspense> : <Navigate to="/" replace />} />
             <Route path="/catalogo" element={canManageStores ? <Suspense fallback={<p role="status">Carregando catálogo…</p>}><Catalog /></Suspense> : <Navigate to="/" replace />} />
             <Route path="/lojas" element={canManageStores ? <Suspense fallback={<p role="status">Carregando lojas…</p>}><Stores refresh={refresh ?? (() => {})} /></Suspense> : <Navigate to="/" replace />} />

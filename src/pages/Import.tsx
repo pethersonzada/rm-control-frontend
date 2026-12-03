@@ -28,6 +28,7 @@ export function ImportPage() {
   const [file, setFile] = useState<File | null>(null);
   const [mapping, setMapping] = useState<Record<string,string>>({});
   const [sheets,setSheets] = useState<Record<string,string[]>>({});
+  const [autoApply,setAutoApply] = useState(false);
   const [sheet,setSheet] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const saving = useRef(false);
@@ -55,6 +56,24 @@ export function ImportPage() {
     setMappingStep(false);
     setMapping({});
     sent.current = false;
+  }
+
+  const clipboardField = useRef<HTMLTextAreaElement>(null);
+  async function readImage(image: File) {
+    if (!remote || busy || active.current) return;
+    if (image.size > 5_000_000) { setError("Envie uma imagem de até 5 MB."); return; }
+    if (clipboardField.current?.value && !window.confirm("Substituir o texto atual pela leitura do print?")) return;
+    const controller = new AbortController();
+    active.current = controller; clear(); setBusy("analyze");
+    try {
+      const result = await remote.readImage(image,controller.signal);
+      if (clipboardField.current && !controller.signal.aborted) {
+        setAutoApply(false);
+        clipboardField.current.value = result.text;
+        setNotice(result.text ? "Revise o texto e as colunas antes de analisar. A transcrição não confirma aprovação." : "Nenhum texto legível. Cole a listagem original.");
+      }
+    } catch (e) { if (!controller.signal.aborted) setError((e as Error).message); }
+    finally { active.current = null; setBusy(null); }
   }
 
   async function analyze(event: FormEvent<HTMLFormElement>) {
@@ -116,6 +135,14 @@ export function ImportPage() {
         batch.current = crypto.randomUUID();
         sent.current = false;
         setPreview(result);
+        if (source === "text" && autoApply && result.auto_safe === true && !result.blocked && !result.warnings.length) {
+          sent.current = true;
+          setBusy("save");
+          const saved = await remote.confirm(result.records,batch.current);
+          await client.invalidateQueries();
+          discard();
+          setNotice(`${saved.saved} chamado(s) processado(s). Novos: ${result.comparison?.new ?? 0}. Alterados: ${result.comparison?.updated ?? 0}. Sem alteração: ${result.comparison?.unchanged ?? 0}.`);
+        }
       }
     } catch (caught) {
       if (controller.signal.aborted) setNotice("Prévia cancelada.");
@@ -214,7 +241,13 @@ export function ImportPage() {
                     Listagem e detalhes copiados
                   </label>
                   <p className="muted">Copie a tabela autorizada e cole aqui com Ctrl+V. Para um detalhe avulso, informe o chamado existente e a loja.</p>
-                  <textarea
+                  <label>Enviar print para transcrição local<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{
+                    const image=e.target.files?.[0]; e.target.value=""; if(image) void readImage(image);
+                  }}/></label>
+                  <textarea ref={clipboardField} onPaste={e=>{
+                    const image=Array.from(e.clipboardData.items).find(item=>item.kind==="file" && item.type.startsWith("image/"))?.getAsFile();
+                    if(image){e.preventDefault();void readImage(image);}
+                  }}
                     name="text"
                     id="clipboard"
                     rows={8}
@@ -222,6 +255,7 @@ export function ImportPage() {
                     maxLength={2_000_000}
                     onChange={clear}
                   />
+                  <label className="checkbox"><input type="checkbox" checked={autoApply} onChange={e=>setAutoApply(e.target.checked)}/>Aplicar automaticamente lotes confiáveis. Lotes com avisos exigem revisão.</label>
                   <label htmlFor="code">
                     Código do chamado detalhado, se houver ambiguidade
                   </label>

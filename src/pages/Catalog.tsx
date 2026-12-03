@@ -1,6 +1,7 @@
 import {useDeferredValue,useState,type FormEvent} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import type {CatalogProduct} from "../domain/types";
+import {demo} from "../services/api";
 import {useWorkspace} from "../hooks/workspace";
 import {QueryState} from "../components/QueryState";
 
@@ -17,6 +18,11 @@ export default function Catalog(){
   const cursor=cursors.at(-1)??0;
   const query=useQuery({queryKey:["catalog",deferred,cursor],queryFn:({signal})=>remote!.catalog(deferred,cursor,undefined,signal)});
   const save=useMutation({mutationFn:(data:CatalogProduct)=>remote!.saveProduct(data),onSuccess:async()=>{setDraft(empty);setEditing(false);await client.invalidateQueries({queryKey:["catalog"]});}});
+  const [file,setFile] = useState<File|null>(null);
+  const workbook = useMutation({
+    mutationFn: (expected?:string) => remote!.catalogWorkbook(file!, expected),
+    onSuccess: result => { if(result.saved) void client.invalidateQueries({queryKey:["catalog"]}); },
+  });
   function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     save.mutate({...draft,description:draft.description.trim(),reference:draft.reference.trim(),category:draft.category?.trim()||null,package:draft.package?.trim()||null});
@@ -38,6 +44,13 @@ export default function Catalog(){
       {save.error&&<p role="alert" className="error">{save.error.message}</p>}
       {save.isSuccess&&<p role="status" className="notice">Produto salvo.</p>}
     </form>
+    {!demo && <details className="panel"><summary>Atualizar pela planilha de catálogo</summary>
+      <label>Aba BASE DADOS<input type="file" accept=".xlsx" disabled={workbook.isPending} onChange={e=>{setFile(e.target.files?.[0]??null);workbook.reset();}}/></label>
+      <button disabled={!file||workbook.isPending} onClick={()=>workbook.mutate(undefined)}>Conferir planilha</button>
+      {workbook.data && <p role="status">{workbook.data.saved ? "Atualização salva." : "Prévia."} Novos: {workbook.data.counts.new}. Alterados: {workbook.data.counts.updated}. Sem alteração: {workbook.data.counts.unchanged}.</p>}
+      {workbook.data && !workbook.data.saved && <button disabled={workbook.isPending} onClick={()=>workbook.mutate(workbook.data.snapshot)}>Confirmar atualização</button>}
+      {workbook.error && <p role="alert">{workbook.error.message}</p>}
+    </details>}
     <section className="panel stack">
       <h2>Produtos cadastrados</h2>
       <label>Pesquisar por PLU ou descrição<input maxLength={100} value={search} onChange={e=>{setSearch(e.target.value);setCursors([0]);}}/></label>
