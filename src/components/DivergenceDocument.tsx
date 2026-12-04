@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { demo } from "../services/api";
 import { useWorkspace } from "../hooks/workspace";
 import type { Occurrence, DivergenceFields } from "../domain/types";
@@ -18,19 +18,20 @@ export function DivergenceDocument({record,standalone=false}:{record:Occurrence;
     invoices:(record.invoices??[]).map(n=>n.number).join("; "),quantities:quantities(record,1)
   });
   const [busy,setBusy]=useState(false);
+  const working=useRef(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   if(demo||!remote||!identity||identity.role==="viewer"||!record.items.length)return null;
   const pages=Math.ceil(record.items.length/12);
   const items=record.items.slice((page-1)*12,page*12);
   async function generate(){
-    if(!remote||!file||busy)return;
-    setBusy(true);setError("");setNotice("");
+    if(!remote||!file||working.current)return;
+    working.current=true;setBusy(true);setError("");setNotice("");
     try{
       downloadXlsx(await remote.divergenceDocument(file,record,page,fields),"divergencia-pagina-"+page+".xlsx");
       setNotice("Documento gerado. No Excel, selecione Doc_Divergências de Recebimento e imprima ou salve a aba como PDF.");
     }catch(e){setError((e as Error).message);}
-    finally{setBusy(false);}
+    finally{working.current=false;setBusy(false);}
   }
   const textFields=[["store_name","Nome da loja"],["manager","Gerente"],["responsible","Responsável RM"],["supplier","Fornecedor / CD"],["invoices","Notas fiscais de origem"]] as const;
   const content=<div className="stack"><p className="muted">Use o modelo oficial. Apenas os campos de preenchimento serão alterados.</p>

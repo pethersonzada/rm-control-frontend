@@ -18,7 +18,7 @@ export function QueryState({
   if (loading)
     return (
       <div className="skeleton" role="status">
-        <span className="sr-only">{slow ? "Servidor iniciando. Aguarde." : "Carregando…"}</span><span aria-hidden="true" className="skeleton-line"/><span aria-hidden="true" className="skeleton-line"/><span aria-hidden="true" className="skeleton-line"/>
+        <span className={slow?"muted":"sr-only"}>{slow ? "O servidor está demorando para responder." : "Carregando…"}</span><span aria-hidden="true" className="skeleton-line"/><span aria-hidden="true" className="skeleton-line"/><span aria-hidden="true" className="skeleton-line"/>
       </div>
     );
   if (!error) return null;

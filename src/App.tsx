@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { Identity } from "./domain/types";
 import { WorkspaceContext } from "./hooks/workspace";
+import { RouteBoundary } from "./components/RouteBoundary";
 import { Dashboard } from "./pages/Dashboard";
 import { InstitutionalWorkbook } from "./components/InstitutionalWorkbook";
 import { ImportPage } from "./pages/Import";
@@ -178,7 +179,7 @@ function Workspace({
                 <Link to="/inventarios" aria-current={pathname==="/inventarios"?"page":undefined}>Inventários</Link>
               </>}
             </nav>}
-          <Routes key={revision}>
+          <RouteBoundary key={pathname+"-"+revision}><Routes key={revision}>
             <Route path="/" element={<Navigate to="/chamados" replace/>}/>
             <Route path="/indicadores" element={<Dashboard key={store} store={store} />} />
             <Route path="/planilha" element={<><div className="page-heading"><h1>Planilha institucional</h1></div>{canImport && !demo ? <InstitutionalWorkbook standalone storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/> : <p className="empty">{demo?"A consolidação institucional está disponível no ambiente operacional.":"Seu perfil possui acesso de consulta."}</p>}<Link to="/chamados">Consultar chamados</Link></>}/>
@@ -210,7 +211,7 @@ function Workspace({
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          </Routes></RouteBoundary>
         </main>
       </div>
     </WorkspaceContext.Provider>

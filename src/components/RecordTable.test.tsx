@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { RecordTable } from "./RecordTable";
 import { demoPreview } from "../services/demo";
 
@@ -34,4 +34,19 @@ it("permite revisar motivo, status e quantidade sem abrir outro formulário",()=
   fireEvent.click(screen.getByRole("button",{name:record.code}));
   fireEvent.change(screen.getByLabelText("Quantidade "+record.items[0].code),{target:{value:"3"}});
   expect(changes.at(-1)?.items[0].quantity).toBe("3");
+});
+
+it("evita repetição de gravação e confirma a atualização na área do chamado",async()=>{
+  const record=demoPreview("details").records[0];
+  const target=record.status==="PENDENTE"?"EM ANALISE":"PENDENTE";
+  let finish!:()=>void;
+  const save=vi.fn(()=>new Promise<void>(resolve=>{finish=resolve;}));
+  render(<RecordTable records={[record]} onStatus={save}/>);
+  fireEvent.click(screen.getByRole("button",{name:record.code}));
+  fireEvent.change(screen.getByLabelText("Novo status"),{target:{value:target}});
+  const form=screen.getByRole("button",{name:"Salvar status"}).closest("form")!;
+  fireEvent.submit(form);fireEvent.submit(form);
+  expect(save).toHaveBeenCalledTimes(1);
+  finish();
+  await waitFor(()=>expect(screen.getByRole("status")).toHaveTextContent("Status atualizado."));
 });

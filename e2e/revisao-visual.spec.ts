@@ -1,7 +1,7 @@
 import { openWorkspace } from "./workspace";
 import {test,expect} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-for(const [width,height] of [[1366,768],[390,844]])test("Conferência responsiva "+width,async({page},testInfo)=>{
+for(const [width,height] of [[1920,1080],[1366,768],[390,844]])test("Conferência responsiva "+width,async({page},testInfo)=>{
  await page.setViewportSize({width,height});
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/");
@@ -25,6 +25,12 @@ for(const [width,height] of [[1366,768],[390,844]])test("Conferência responsiva
  await expect(page.locator(".table-wrap .status").first()).toHaveCSS("border-top-width","1px");
  await expect(page.locator(".table-wrap").first()).toHaveCSS("font-variant-numeric","tabular-nums");
  await page.screenshot({path:testInfo.outputPath("chamados.png"),fullPage:true,animations:"disabled"});
+ await page.keyboard.press("/");
+ await expect(page.getByLabel("Pesquisar",{exact:true})).toBeFocused();
+ await page.getByLabel("Pesquisar",{exact:true}).fill("999999999999999999999");
+ await expect(page.getByText("Nenhum chamado encontrado.",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Limpar filtros",exact:true}).click();
+ await expect(page.getByLabel("Pesquisar",{exact:true})).toHaveValue("");
  await page.getByRole("button",{name:"Reprovados",exact:true}).click();
  await expect(page.getByRole("button",{name:"Reprovados",exact:true})).toHaveAttribute("aria-pressed","true");
  await openWorkspace(page,"Novo chamado");
@@ -34,6 +40,10 @@ for(const [width,height] of [[1366,768],[390,844]])test("Conferência responsiva
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  await expect(page.getByLabel("PLU",{exact:true})).toHaveCSS("border-radius","8px");
  await page.screenshot({path:testInfo.outputPath("divergencia.png"),fullPage:true,animations:"disabled"});
+ if(width<=740)expect(await page.getByRole("region",{name:"Itens divergentes"}).evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await page.getByRole("button",{name:"Adicionar produto",exact:true}).click();
+ await expect(page.getByLabel("PLU 2",{exact:true})).toBeFocused();
+ await page.getByRole("button",{name:"Remover produto 2",exact:true}).click();
  await openWorkspace(page,"Importar planilha");
  await expect(page.getByRole("heading",{name:"Importar chamados"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

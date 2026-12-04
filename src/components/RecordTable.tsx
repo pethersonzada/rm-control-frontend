@@ -1,6 +1,6 @@
 import {StatusWorkbook} from "./StatusWorkbook";
 import { DivergenceDocument } from "./DivergenceDocument";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FinancialReview } from "./FinancialReview";
 import { TicketHistory } from "./TicketHistory";
 import { money } from "../domain/money";
@@ -28,6 +28,7 @@ export function RecordTable({
 }) {
   const [open, setOpen] = useState("");
   const opener = useRef<HTMLButtonElement>(null);
+  const classificationByKey=useMemo(()=>new Map(classifications?.map(c=>[JSON.stringify([c.destination,c.code]),c.state])),[classifications]);
   function closeDetails() {
     setOpen("");
     requestAnimationFrame(() => opener.current?.focus());
@@ -37,7 +38,7 @@ export function RecordTable({
 
   return (
     <div
-      className="table-wrap"
+      className={"table-wrap operational-records"+(onEdit?" editable-records":"")}
       role="region"
       aria-label="Tabela de chamados"
       tabIndex={0}
@@ -59,7 +60,7 @@ export function RecordTable({
           {records.map((record) => {
             const key = JSON.stringify([record.destination, record.code]);
             const expanded = key === open;
-            const classification = classifications?.find(c=>c.code===record.code&&c.destination===record.destination)?.state;
+            const classification = classificationByKey.get(key);
             return (
               <Fragment key={key}>
                 <tr className={sidePanel ? "selectable-row" : undefined} onClick={sidePanel ? event => {
@@ -90,9 +91,9 @@ export function RecordTable({
                     {record.official_status && <small>Oficial: {statusLabel(record.official_status)}</small>}
                     {record.is_test && <small>Teste</small>}
                     {record.due_at && (
-                      <small>
+                      <small className={record.deadline_passed?"priority-overdue":undefined}>
                         Prazo {record.due_at.split("-").reverse().join("/")}
-                        {record.deadline_passed ? " · prazo decorrido" : ""}
+                        {record.deadline_passed ? " · atrasado" : ""}
                       </small>
                     )}
                   </td>
@@ -168,28 +169,32 @@ function StatusForm({
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const saving=useRef(false);
+  const [notice,setNotice]=useState("");
   return (
     <form
       className="inline-form"
       onSubmit={async (event) => {
         event.preventDefault();
-        setBusy(true);
-        setError("");
+        if(saving.current||!status)return;
+        saving.current=true;setBusy(true);
+        setError("");setNotice("");
         try {
           await save(record, status);
-          setStatus("");
+          setStatus("");setNotice("Status atualizado.");
         } catch (caught) {
           setError((caught as Error).message);
         } finally {
-          setBusy(false);
+          saving.current=false;setBusy(false);
         }
       }}
     >
       <label htmlFor="new-status">Novo status</label>
       <select
         id="new-status"
+        disabled={busy}
         value={status}
-        onChange={(event) => setStatus(event.target.value)}
+        onChange={(event) => {setStatus(event.target.value);setNotice("");setError("");}}
       >
         <option value="">Selecione</option>
         {statuses
@@ -198,7 +203,8 @@ function StatusForm({
             <option key={value} value={value}>{statusLabel(value)}</option>
           ))}
       </select>
-      <button disabled={!status || busy}>Salvar status</button>
+      <button disabled={!status || busy}>{busy?"Salvando…":"Salvar status"}</button>
+      {notice&&<span role="status" className="notice inline-feedback">{notice}</span>}
       {error && (
         <span role="alert" className="error">
           {error}

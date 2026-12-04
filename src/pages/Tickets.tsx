@@ -46,6 +46,9 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
   const [catalogNotice,setCatalogNotice] = useState("");
   const [lookingUp,setLookingUp] = useState(false);
   const pending = useRef(false);
+  const lookupPending=useRef(false);
+  const itemsRegion=useRef<HTMLDivElement>(null);
+  const focusNewItem=useRef(false);
   const key = useRef(saved?.key ?? crypto.randomUUID());
   const sentPayload = useRef<string | null>(saved?.sent ?? null);
   const initial = useRef(draft);
@@ -69,22 +72,25 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
   const options = stores.data?.filter(s=>s.active) ?? [];
   function set<K extends keyof TicketInput>(field:K,value:TicketInput[K]) {setDraft(d=>({...d,[field]:value}));}
   function item(index:number,patch:Partial<Item>) {setDraft(d=>({...d,items:d.items.map((i,n)=>n===index?{...i,...patch}:i)}));}
+  useEffect(()=>{
+    if(focusNewItem.current){focusNewItem.current=false;itemsRegion.current?.querySelector<HTMLInputElement>('input[data-plu-index="'+(draft.items.length-1)+'"]')?.focus();}
+  },[draft.items.length]);
   async function lookup(index:number) {
-    if (!remote || lookingUp) return;
+    if (!remote || lookupPending.current || pending.current) return;
     const code=draft.items[index]?.code;
     if(!code || !/^\d{1,40}$/.test(code)) {setCatalogNotice("Informe um PLU válido.");return;}
-    setLookingUp(true);setCatalogNotice("");
+    lookupPending.current=true;setLookingUp(true);setCatalogNotice("");
     try {
       const found=(await remote.catalog("",0,code)).products.find(p=>p.code===code&&p.active);
       if(!found){setCatalogNotice("PLU não encontrado no catálogo ativo. Preencha os campos manualmente.");return;}
       setDraft(d=>({...d,items:d.items.map((i,n)=>n===index&&i.code===code?{...i,description:i.description||found.description,category:i.category||found.category,package:i.package||found.package||""}:i)}));
       setCatalogNotice("Campos vazios preenchidos pelo catálogo. Confira antes de salvar.");
     }catch(caught){setCatalogNotice((caught as Error).message);}
-    finally{setLookingUp(false);}
+    finally{lookupPending.current=false;setLookingUp(false);}
   }
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending.current || !remote) return;
+    if (pending.current || lookupPending.current || !remote) return;
     setError("");
     for (const field of e.currentTarget.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input,select")) {
       if (!field.checkValidity()) {
@@ -145,20 +151,20 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
       <section className="form-section stack">
         <h2>Itens divergentes</h2>
         {catalogNotice && <p role="status" className="notice">{catalogNotice}</p>}
-        <div className="table-wrap entry-table" role="region" aria-label="Itens divergentes" tabIndex={0}>
-          <table><thead><tr>{["PLU","Descrição","Categoria","Embalagem","Quantidade","Total (R$)","Unitário (R$)","Ações"].map(h=><th key={h} scope="col" className={["Quantidade","Total (R$)","Unitário (R$)"].includes(h)?"numeric":h==="Ações"?"row-actions":undefined}>{h}</th>)}</tr></thead>
-          <tbody>{draft.items.map((i,n)=><tr key={n}>
-            <td><input aria-label={n?"PLU "+(n+1):"PLU"} required inputMode="numeric" pattern="[0-9]{1,40}" disabled={busy} value={i.code} onChange={e=>item(n,{code:e.target.value})}/><button type="button" disabled={busy||lookingUp||!i.code} onClick={()=>void lookup(n)}>Buscar PLU no catálogo</button></td>
-            <td><input aria-label={n?"Descrição "+(n+1):"Descrição"} required maxLength={500} disabled={busy} value={i.description} onChange={e=>item(n,{description:e.target.value})}/></td>
-            <td><input aria-label={"Categoria "+(n+1)} maxLength={200} disabled={busy} value={i.category??""} onChange={e=>item(n,{category:e.target.value})}/></td>
-            <td><input aria-label={n?"Embalagem / volume "+(n+1):"Embalagem / volume"} required maxLength={80} disabled={busy} value={i.package} onChange={e=>item(n,{package:e.target.value})}/></td>
-            <td className="numeric"><input aria-label={n?"Quantidade divergente "+(n+1):"Quantidade divergente"} required pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.quantity} onChange={e=>item(n,{quantity:e.target.value})}/></td>
-            <td className="numeric"><input aria-label={n?"Valor total informado (R$) "+(n+1):"Valor total informado (R$)"} pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.total??""} onChange={e=>item(n,{total:e.target.value})}/>{!i.total&&<small>Sem valor informado</small>}</td>
-            <td className="numeric"><input aria-label={"Valor unitário "+(n+1)} pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.unit_value??""} onChange={e=>item(n,{unit_value:e.target.value})}/></td>
-            <td className="row-actions"><button type="button" disabled={busy||draft.items.length===1} onClick={()=>set("items",draft.items.filter((_,x)=>x!==n))}>Remover produto {n+1}</button></td>
+        <div ref={itemsRegion} className="table-wrap entry-table ticket-items" role="region" aria-label="Itens divergentes" tabIndex={0}>
+          <table role="table"><thead role="rowgroup"><tr role="row">{["PLU","Descrição","Categoria","Embalagem","Quantidade","Total (R$)","Unitário (R$)","Ações"].map(h=><th key={h} scope="col" className={["Quantidade","Total (R$)","Unitário (R$)"].includes(h)?"numeric":h==="Ações"?"row-actions":undefined}>{h}</th>)}</tr></thead>
+          <tbody role="rowgroup">{draft.items.map((i,n)=><tr role="row" key={n}>
+            <td role="cell" data-field="PLU"><input data-plu-index={n} onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing){e.preventDefault();void lookup(n);}}} aria-label={n?"PLU "+(n+1):"PLU"} required inputMode="numeric" pattern="[0-9]{1,40}" disabled={busy} value={i.code} onChange={e=>item(n,{code:e.target.value})}/><button type="button" disabled={busy||lookingUp||!i.code} onClick={()=>void lookup(n)}>Buscar PLU no catálogo</button></td>
+            <td role="cell" data-field="Descrição"><input aria-label={n?"Descrição "+(n+1):"Descrição"} required maxLength={500} disabled={busy} value={i.description} onChange={e=>item(n,{description:e.target.value})}/></td>
+            <td role="cell" data-field="Categoria"><input aria-label={"Categoria "+(n+1)} maxLength={200} disabled={busy} value={i.category??""} onChange={e=>item(n,{category:e.target.value})}/></td>
+            <td role="cell" data-field="Embalagem"><input aria-label={n?"Embalagem / volume "+(n+1):"Embalagem / volume"} required maxLength={80} disabled={busy} value={i.package} onChange={e=>item(n,{package:e.target.value})}/></td>
+            <td role="cell" data-field="Quantidade" className="numeric"><input aria-label={n?"Quantidade divergente "+(n+1):"Quantidade divergente"} required pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.quantity} onChange={e=>item(n,{quantity:e.target.value})}/></td>
+            <td role="cell" data-field="Total (R$)" className="numeric"><input aria-label={n?"Valor total informado (R$) "+(n+1):"Valor total informado (R$)"} pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.total??""} onChange={e=>item(n,{total:e.target.value})}/>{!i.total&&<small>Sem valor informado</small>}</td>
+            <td role="cell" data-field="Unitário (R$)" className="numeric"><input aria-label={"Valor unitário "+(n+1)} pattern="[+\-]?[0-9]+([.,][0-9]{1,8})?" inputMode="decimal" disabled={busy} value={i.unit_value??""} onChange={e=>item(n,{unit_value:e.target.value})}/></td>
+            <td role="cell" className="row-actions"><button type="button" disabled={busy||lookingUp||draft.items.length===1} onClick={()=>set("items",draft.items.filter((_,x)=>x!==n))}>Remover produto {n+1}</button></td>
           </tr>)}</tbody></table>
         </div>
-        <button type="button" disabled={busy||draft.items.length>=500} onClick={()=>set("items",[...draft.items,emptyItem()])}>Adicionar produto</button>
+        <button type="button" disabled={busy||lookingUp||draft.items.length>=500} onClick={()=>{focusNewItem.current=true;set("items",[...draft.items,emptyItem()]);}}>Adicionar produto</button>
       </section>
       <section className="form-section stack">
         <h2>Notas fiscais</h2>
@@ -170,8 +176,8 @@ export function TicketForm({record, onCancel}: {record?: Occurrence; onCancel: (
         <button type="button" disabled={busy||draft.invoices.length>=100} onClick={()=>set("invoices",[...draft.invoices,{number:"",series:""}])}>Adicionar nota fiscal</button>
       </section>
       {error&&<p role="alert" className="error">{error}</p>}
-      {savedNotice && <p role="status">{savedNotice}</p>}
-      <div className="actions wizard-actions">{draftEntry && <button type="button" disabled={busy} onClick={() => {if (persist()) setSavedNotice("Rascunho salvo neste navegador.");}}>Salvar rascunho</button>}<button className="primary" disabled={busy||stores.isPending||(!record&&!options.length)}>{busy?"Salvando…":record?"Salvar alterações":"Salvar chamado"}</button></div>
+      {savedNotice && <p role="status" className="notice">{savedNotice}</p>}
+      <div className="actions wizard-actions">{draftEntry && <button type="button" disabled={busy} onClick={() => {if (persist()) setSavedNotice("Rascunho salvo neste navegador.");}}>Salvar rascunho</button>}<button className="primary" disabled={busy||lookingUp||stores.isPending||(!record&&!options.length)}>{busy?"Salvando…":record?"Salvar alterações":"Salvar chamado"}</button></div>
     </form>
   </>;
 }
