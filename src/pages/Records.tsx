@@ -147,7 +147,7 @@ export function Records() {
           <label className="search-field">
             <span>Pesquisar <kbd aria-hidden="true">/</kbd></span>
             <input
-              ref={searchBox} aria-keyshortcuts="/"
+              ref={searchBox} aria-label="Pesquisar" aria-keyshortcuts="/"
               value={search}
               maxLength={100}
               placeholder="Chamado, carga ou PLU"
