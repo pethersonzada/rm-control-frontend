@@ -2,7 +2,7 @@ export type Decision="APROVADO"|"REPROVADO"|"manter";
 export type TargetRow={row:number;store:string;code:string;plu:string;description:string;status:string;editable:boolean};
 export type SourceOccurrence={store:string;code:string;status:string;products:Map<string,number>};
 export type ReviewKind="automatic"|"review"|"conflict"|"preserved"|"unmatched";
-export type ReviewRow=TargetRow & {official:string;kind:ReviewKind;reason:string;automatic?:Exclude<Decision,"manter">};
+export type ReviewRow=TargetRow & {official:string;matched:boolean;kind:ReviewKind;reason:string;automatic?:Exclude<Decision,"manter">};
 export const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase().replace(/\s+/g," ");
 export function storeCode(s:string){const m=s.trim().match(/^(\d+)(?:\s*-.*)?$/);return m?m[1].replace(/^0+(?=\d)/,""):"";}
 const identifier=(s:string)=>/^\d{1,40}$/.test(s.trim())?s.trim().replace(/^0+(?=\d)/,""):"";
@@ -77,12 +77,14 @@ export function triage(source:SourceOccurrence[],targets:TargetRow[],selectedSto
     const matches=lookup.get(key(row.store,row.code))??[];
     const record=matches[0];
     const official=record?.status??"";
-    const result=(kind:ReviewKind,reason:string,automatic?:Exclude<Decision,"manter">):ReviewRow=>({...row,kind,reason,official,automatic});
+    let matched=false;
+    const result=(kind:ReviewKind,reason:string,automatic?:Exclude<Decision,"manter">):ReviewRow=>({...row,kind,reason,official,automatic,matched});
     if(!record)return result("unmatched","Chamado não localizado na listagem.");
     if(matches.length!==1)return result("conflict","Chamado repetido na listagem.");
     const productCount=record.products.get(identifier(row.plu))??0;
     if(productCount===0)return result("unmatched","PLU ausente na listagem do chamado.");
     if(productCount!==1)return result("conflict","PLU repetido no D-Supply. Conferir a origem.");
+    matched=true;
     const old=normalize(row.status);
     if(old==="APROVADO"||old==="REPROVADO"){
       return official==="APROVADO"||official==="REPROVADO"

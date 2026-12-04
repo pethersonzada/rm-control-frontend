@@ -36,3 +36,13 @@ it("não mantém confirmação de cópia após falha na área de transferência"
   expect(copy).toHaveAttribute("data-copied","false");
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
+
+it("bloqueia exportação legada de mudanças de situação sem triagem",async()=>{
+ mocks.plan.mockResolvedValue({inserted:0,updated:1,warnings:[],fingerprint:"abc",blocks:[{range:"L8",text:"FINALIZADO"}]});
+ render(<InstitutionalWorkbook standalone storeNames={{"2":"Exemplo"}}/>);
+ fireEvent.change(screen.getByLabelText("Planilha institucional"),{target:{files:[new File(["x"],"modelo.xlsx")]}});
+ fireEvent.submit(screen.getByRole("button",{name:"Analisar destinos e alterações"}).closest("form")!);
+ await screen.findByRole("alert");
+ expect(screen.queryByRole("button",{name:"Copiar L8"})).not.toBeInTheDocument();
+ expect(screen.queryByRole("button",{name:"Gerar Excel institucional atualizado"})).not.toBeInTheDocument();
+});

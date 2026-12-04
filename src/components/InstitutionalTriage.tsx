@@ -31,11 +31,11 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
   const working=useRef(false);
   const clipboard=useRef(0);
   const selected=store||(identity?.stores.length===1?identity.stores[0]:"");
-  const rows=result?.rows??[];
   const stats=useMemo(()=>{
     let automatic=0,review=0,remaining=0,conflict=0,matched=0,unmatched=0,preserved=0;
     for(const row of result?.rows??[]){
-      if(row.kind!=="unmatched")matched++;else unmatched++;
+      if(row.matched)matched++;
+      if(row.kind==="unmatched")unmatched++;
       if(row.kind==="automatic")automatic++;
       if(row.kind==="review"){review++;if(!decisions[row.row])remaining++;}
       if(row.kind==="conflict")conflict++;
@@ -78,7 +78,7 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
       }else if(!confirmed)throw new Error("Confirme as linhas reais da seleção no Excel.");
       const targets=workbook?.rows??parsePastedTable(table,Number(first));
       const review=triage(supply,targets,selected);
-      setResult({rows:review,sourceCount:supply.filter(x=>x.store===storeCode(selected)).length,workbook});
+      setResult({rows:review,sourceCount:new Set(supply.filter(x=>x.store===storeCode(selected)&&x.status).map(x=>x.code)).size,workbook});
       setFilter(review.some(x=>x.kind==="review")?"review":review.some(x=>x.kind==="automatic")?"automatic":"all");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível analisar os arquivos.");}
     finally{working.current=false;setBusy(false);}
@@ -131,7 +131,7 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
     {result&&<>
       <dl className="plan-summary triage-summary">
         <div><dt>Chamados reconhecidos na origem</dt><dd>{result.sourceCount}</dd></div>
-        <div><dt>Linhas cruzadas</dt><dd>{stats.matched-stats.conflict+rows.filter(r=>r.kind==="conflict"&&!!r.official).length}</dd></div>
+        <div><dt>Linhas cruzadas</dt><dd>{stats.matched}</dd></div>
         <div><dt>Atualizações automáticas</dt><dd>{stats.automatic}</dd></div>
         <div><dt>Conferência pendente</dt><dd>{stats.remaining}/{stats.review}</dd></div>
         <div><dt>Divergências preservadas</dt><dd>{stats.conflict}</dd></div>

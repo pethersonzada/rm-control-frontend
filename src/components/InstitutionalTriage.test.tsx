@@ -1,0 +1,26 @@
+import "@testing-library/jest-dom/vitest";
+import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {afterEach,expect,it,vi} from "vitest";
+import {InstitutionalTriage} from "./InstitutionalTriage";
+const mocks=vi.hoisted(()=>({copy:vi.fn()}));
+vi.mock("../hooks/workspace",()=>({useWorkspace:()=>({identity:{role:"importer",stores:["2"]}})}));
+afterEach(cleanup);
+it("cola as duas fontes, exige revisão e copia somente o intervalo alterado",async()=>{
+ Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:mocks.copy.mockResolvedValue(undefined)}});
+ const header=["DATA RECEBIMENTO","LOJA","N° BDV","PLU","DESCRIÇÃO PRODUTO","CATEGORIA","TIPO DA DIVERGÊNCIA","VOLUME","QTD DIVERGENTE","VALOR DA DIVERGÊNCIA","N° CHAMADO","SITUAÇÃO DO CHAMADO","DATA RETORNO CD","PRAZO X STATUS","DIAS EM ABERTO","CD ORIGEM"].join("\t");
+ const row=(plu:string,status:string)=>["01/01/2026","2 - TESTE","1",plu,"PRODUTO FICTICIO","","FALTA","CX","1","-20","90001",status,"","","","CD TESTE"].join("\t");
+ const list="90001\t001-CD TESTE\t002-TESTE\t100\tManual\nFALTA\t01/01/2026 10:00:00\noperador\t02/01/2026 10:00:00\naprovador\tMOTORISTA TESTE\tTOCO\tPLACA\tFINALIZADO\t\n101\tPRODUTO FICTICIO\t1\tCX-1\t\n102\tPRODUTO FICTICIO\t1\tCX-1\t\n103\tPRODUTO FICTICIO\t1\tCX-1\t";
+ render(<InstitutionalTriage storeNames={{"2":"Teste"}}/>);
+ fireEvent.change(screen.getByLabelText("Listagem de chamados"),{target:{value:list+"\n"+header+"\n"+row("101","AGU. ANÁLISE")+"\n"+row("102","APROVADO")+"\n"+row("103","AGU. ANÁLISE")}});
+ fireEvent.change(screen.getByLabelText("Primeira linha de dados no Excel"),{target:{value:"8"}});
+ fireEvent.click(screen.getByLabelText(/Confirmo que as linhas/));
+ fireEvent.click(screen.getByRole("button",{name:"Cruzar e revisar"}));
+ await screen.findByText(/Conferência individual obrigatória/);
+ expect(screen.queryByRole("button",{name:"Copiar L8"})).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole("button",{name:"Reprovar linha 8"}));
+ fireEvent.click(screen.getByRole("button",{name:"Manter pendente linha 10"}));
+ fireEvent.click(screen.getByRole("button",{name:"Copiar L8"}));
+ await waitFor(()=>expect(mocks.copy).toHaveBeenCalledWith("REPROVADO"));
+ expect(screen.getByRole("status")).toHaveTextContent("Cole em L8");
+ expect(screen.queryByRole("button",{name:"Copiar L9"})).not.toBeInTheDocument();
+});
