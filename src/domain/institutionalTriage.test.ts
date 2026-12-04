@@ -37,3 +37,8 @@ describe("triagem institucional",()=>{
   expect(()=>parsePastedTable(combined.table+"\n01/01/2026\t002",19)).toThrow("seleção incompleta");
  });
 });
+
+it("reconhece quantidade decimal sem zero à esquerda",()=>{
+ const source=parseSupply(supply("90001","APROVADO",["101"]).replace("\t1\tCX-12","\t.8\tKG-1"));
+ expect(source[0].products.get("101")).toBe(1);
+});

@@ -4,7 +4,7 @@ import {parseSupply,parsePastedTable,splitCombined,triage,changesFor,statusBlock
 import type {LocalWorkbook} from "../domain/institutionalXlsx";
 import {downloadXlsx} from "./InstitutionalWorkbook";
 
-const filters=[["review","Conferência individual"],["automatic","Automáticas"],["conflict","Divergências"],["preserved","Preservadas"],["unmatched","Sem correspondência"],["all","Todas"]] as const;
+const filters=[["pending","Conferência pendente"],["review","Todos em conferência"],["automatic","Automáticas"],["conflict","Divergências"],["preserved","Preservadas"],["unmatched","Sem correspondência"],["all","Todas"]] as const;
 type Filter=typeof filters[number][0];
 type Result={rows:ReviewRow[];sourceCount:number;workbook:LocalWorkbook|null};
 const PAGE=30;
@@ -20,7 +20,7 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
   const [store,setStore]=useState("");
   const [result,setResult]=useState<Result|null>(null);
   const [decisions,setDecisions]=useState<Record<number,Decision>>({});
-  const [filter,setFilter]=useState<Filter>("review");
+  const [filter,setFilter]=useState<Filter>("pending");
   const [search,setSearch]=useState("");
   const [page,setPage]=useState(0);
   const [blockPage,setBlockPage]=useState(0);
@@ -45,8 +45,9 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
   },[result,decisions]);
   const visible=useMemo(()=>{
     const q=search.trim().toLocaleLowerCase("pt-BR");
-    return (result?.rows??[]).filter(row=>(filter==="all"||row.kind===filter)&&(!q||[row.code,row.plu,row.description,String(row.row)].some(s=>s.toLocaleLowerCase("pt-BR").includes(q))));
-  },[result,filter,search]);
+    return (result?.rows??[]).filter(row=>(filter==="all"||row.kind===filter||(filter==="pending"&&row.kind==="review"&&!decisions[row.row]))&&(!q||[row.code,row.plu,row.description,String(row.row)].some(s=>s.toLocaleLowerCase("pt-BR").includes(q))));
+  },[result,filter,search,decisions]);
+  const safePage=Math.min(page,Math.max(0,Math.ceil(visible.length/PAGE)-1));
   const changes=useMemo(()=>result&&stats.remaining===0?changesFor(result.rows,decisions):[],[result,decisions,stats.remaining]);
   const blocks=useMemo(()=>statusBlocks(changes),[changes]);
   function reset(){clipboard.current++;setResult(null);setDecisions({});setPage(0);setBlockPage(0);setSearch("");setNotice("");setError("");setCopied("");}
@@ -79,7 +80,7 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
       const targets=workbook?.rows??parsePastedTable(table,Number(first));
       const review=triage(supply,targets,selected);
       setResult({rows:review,sourceCount:new Set(supply.filter(x=>x.store===storeCode(selected)&&x.status).map(x=>x.code)).size,workbook});
-      setFilter(review.some(x=>x.kind==="review")?"review":review.some(x=>x.kind==="automatic")?"automatic":"all");
+      setFilter(review.some(x=>x.kind==="review")?"pending":review.some(x=>x.kind==="automatic")?"automatic":"all");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível analisar os arquivos.");}
     finally{working.current=false;setBusy(false);}
   }
@@ -138,18 +139,18 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
         <div><dt>Sem correspondência</dt><dd>{stats.unmatched}</dd></div>
       </dl>
       {stats.remaining>0&&<p className="triage-attention"><strong>Conferência individual obrigatória.</strong> Resolva {stats.remaining} item(ns) para liberar a exportação. Finalizado não significa aprovado.</p>}
-      <div className="quick-filters" aria-label="Filtrar revisão">{filters.map(([value,label])=><button type="button" key={value} disabled={busy} aria-pressed={filter===value} onClick={()=>{setFilter(value);setPage(0);}}>{label}{value==="review"?" ("+stats.review+")":value==="automatic"?" ("+stats.automatic+")":value==="conflict"?" ("+stats.conflict+")":""}</button>)}</div>
+      <div className="quick-filters" aria-label="Filtrar revisão">{filters.map(([value,label])=><button type="button" key={value} disabled={busy} aria-pressed={filter===value} onClick={()=>{setFilter(value);setPage(0);}}>{label}{value==="pending"?" ("+stats.remaining+")":value==="review"?" ("+stats.review+")":value==="automatic"?" ("+stats.automatic+")":value==="conflict"?" ("+stats.conflict+")":""}</button>)}</div>
       <label>Pesquisar na revisão<input value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} placeholder="Chamado, PLU, produto ou linha"/></label>
       <div className="table-wrap triage-table" role="region" aria-label="Revisão de situações" tabIndex={0}>
         <table><thead><tr><th scope="col">Linha</th><th scope="col">Chamado / PLU</th><th scope="col">Produto</th><th scope="col">Planilha</th><th scope="col">D-Supply</th><th scope="col">Decisão</th></tr></thead>
-        <tbody>{visible.slice(page*PAGE,(page+1)*PAGE).map(row=><tr key={row.row}>
+        <tbody>{visible.slice(safePage*PAGE,(safePage+1)*PAGE).map(row=><tr key={row.row}>
           <td className="numeric">L{row.row}</td><td><strong>{row.code}</strong><small>PLU {row.plu}</small></td>
           <td>{row.description||"—"}</td><td>{row.status||"—"}</td><td>{row.official||"—"}</td>
           <td><small>{row.reason}</small>{row.kind==="automatic"?<strong>{row.automatic}</strong>:row.kind==="review"?<div className="triage-decisions">{([["APROVADO","Aprovar"],["REPROVADO","Reprovar"],["manter","Manter pendente"]] as const).map(([decision,label])=><button key={decision} type="button" disabled={busy} aria-label={label+" linha "+row.row} aria-pressed={decisions[row.row]===decision} onClick={()=>decide(row.row,decision)}>{label}</button>)}</div>:<span className="muted">Sem alteração</span>}</td>
         </tr>)}</tbody></table>
       </div>
       {!visible.length&&<p className="empty">Nenhum item neste filtro.</p>}
-      {visible.length>PAGE&&<div className="actions"><button disabled={page===0} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page+1} de {Math.ceil(visible.length/PAGE)}</span><button disabled={(page+1)*PAGE>=visible.length} onClick={()=>setPage(p=>p+1)}>Próxima</button></div>}
+      {visible.length>PAGE&&<div className="actions"><button disabled={safePage===0} onClick={()=>setPage(safePage-1)}>Anterior</button><span>Página {safePage+1} de {Math.ceil(visible.length/PAGE)}</span><button disabled={(safePage+1)*PAGE>=visible.length} onClick={()=>setPage(safePage+1)}>Próxima</button></div>}
       <section className="stack" aria-label="Exportar revisão">
         <h3>Resultado final</h3>
         {stats.remaining>0?<p className="muted">A exportação é liberada após decidir todos os itens de conferência.</p>:<>

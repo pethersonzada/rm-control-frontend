@@ -12,14 +12,15 @@ function row(n:number,plu:number,status:number,formula=false){
 }
 async function fixture(){
  const zip=new JSZip();
- zip.file("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Consolidação_Chamados" sheetId="1" r:id="rId7"/></sheets></workbook>');
- zip.file("xl/_rels/workbook.xml.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId7" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet7.xml"/></Relationships>');
+ const originalFile=(path:string,value:string)=>zip.file(path,value,{createFolders:false});
+ originalFile("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Consolidação_Chamados" sheetId="1" r:id="rId7"/></sheets></workbook>');
+ originalFile("xl/_rels/workbook.xml.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId7" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet7.xml"/></Relationships>');
  const sheet='<worksheet xmlns="'+ns+'"><sheetData><row r="7">'+headers.map((h,i)=>inline(String.fromCharCode(65+i)+"7",h)).join("")+'</row>'+row(8,101,0)+row(9,102,0)+row(10,103,1)+row(11,104,0,true)+row(12,105,0)+'</sheetData><mergeCells count="1"><mergeCell ref="L12:M12"/></mergeCells></worksheet>';
- zip.file("xl/worksheets/sheet7.xml",sheet);
- zip.file("xl/sharedStrings.xml",'<sst xmlns="'+ns+'" count="5" uniqueCount="2"><si><t>AGU. ANÁLISE</t></si><si><t>APROVADO</t></si></sst>');
- zip.file("xl/styles.xml","<styles>original</styles>");
- zip.file("xl/worksheets/sheet2.xml","<worksheet>outra aba</worksheet>");
- zip.file("xl/drawings/drawing1.xml","<drawing>original</drawing>");
+ originalFile("xl/worksheets/sheet7.xml",sheet);
+ originalFile("xl/sharedStrings.xml",'<sst xmlns="'+ns+'" count="5" uniqueCount="2"><si><t>AGU. ANÁLISE</t></si><si><t>APROVADO</t></si></sst>');
+ originalFile("xl/styles.xml","<styles>original</styles>");
+ originalFile("xl/worksheets/sheet2.xml","<worksheet>outra aba</worksheet>");
+ originalFile("xl/drawings/drawing1.xml","<drawing>original</drawing>");
  return {zip,sheet,bytes:await zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"})};
 }
 const arrayBuffer=(blob:Blob)=>new Promise<ArrayBuffer>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result as ArrayBuffer);reader.onerror=reject;reader.readAsArrayBuffer(blob);});

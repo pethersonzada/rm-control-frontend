@@ -33,7 +33,7 @@ export function parseSupply(text:string){
       continue;
     }
     if(!current)continue;
-    if(identifier(f[0]??"")&&f.length>=4&&f[1]&&/^[+-]?\d+(?:[.,]\d+)?$/.test(f[2]??"")&&/^[A-ZÀ-Ú]+-\d+$/i.test(f[3]??"")){
+    if(identifier(f[0]??"")&&f.length>=4&&f[1]&&/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(f[2]??"")&&/^[A-ZÀ-Ú]+-\d+$/i.test(f[3]??"")){
       const plu=identifier(f[0]);current.products.set(plu,(current.products.get(plu)??0)+1);continue;
     }
     // The driver / vehicle / plate / status line ends with the official status.

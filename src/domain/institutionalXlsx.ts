@@ -123,12 +123,16 @@ export async function openInstitutional(bytes:ArrayBuffer):Promise<LocalWorkbook
     if(changed!==wanted.size)throw new Error("Nem todos os destinos foram encontrados. Nenhum arquivo gerado.");
     // Reload the original archive for every export; never mutate the original snapshot.
     const copy=await JSZip.loadAsync(bytes);
-    copy.file(path,output);
+    const replacePart=(name:string,content:string)=>{
+      const part=copy.file(name)!;
+      copy.file(name,content,{createFolders:false,date:part.date,comment:part.comment??undefined,unixPermissions:part.unixPermissions??undefined,dosPermissions:part.dosPermissions??undefined});
+    };
+    replacePart(path,output);
     if(shared.length!==strings.length){
       if(!originalSst.includes("</sst>")||/<extLst\b/.test(originalSst))throw new Error("Tabela de textos incompatível.");
       let sst=originalSst.replace("</sst>",shared.slice(strings.length).map(s=>"<si><t>"+s+"</t></si>").join("")+"</sst>");
       sst=sst.replace(/(<sst\b[^>]*\buniqueCount=")\d+(")/,(_,a,b)=>a+shared.length+b);
-      copy.file("xl/sharedStrings.xml",sst);
+      replacePart("xl/sharedStrings.xml",sst);
     }
     return copy.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   }};
