@@ -5,6 +5,7 @@ import type { Identity } from "./domain/types";
 import { WorkspaceContext } from "./hooks/workspace";
 import { RouteBoundary } from "./components/RouteBoundary";
 import { Dashboard } from "./pages/Dashboard";
+import { InstitutionalTriage } from "./components/InstitutionalTriage";
 import { InstitutionalWorkbook } from "./components/InstitutionalWorkbook";
 import { ImportPage } from "./pages/Import";
 import { Inventory } from "./pages/Inventory";
@@ -182,7 +183,7 @@ function Workspace({
           <RouteBoundary key={pathname+"-"+revision}><Routes key={revision}>
             <Route path="/" element={<Navigate to="/chamados" replace/>}/>
             <Route path="/indicadores" element={<Dashboard key={store} store={store} />} />
-            <Route path="/planilha" element={<><div className="page-heading"><h1>Planilha institucional</h1></div>{canImport && !demo ? <InstitutionalWorkbook standalone storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/> : <p className="empty">{demo?"A consolidação institucional está disponível no ambiente operacional.":"Seu perfil possui acesso de consulta."}</p>}<Link to="/chamados">Consultar chamados</Link></>}/>
+            <Route path="/planilha" element={<><div className="page-heading"><h1>Planilha institucional</h1></div>{canImport && !demo ? <><InstitutionalTriage storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/><InstitutionalWorkbook storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/></> : <p className="empty">{demo?"A consolidação institucional está disponível no ambiente operacional.":"Seu perfil possui acesso de consulta."}</p>}<Link to="/chamados">Consultar chamados</Link></>}/>
             <Route path="/gestao" element={<><h1>Configurações / Modelos</h1><section className="panel stack settings-index" aria-label="Administração"><h2>Organização</h2>{canAdmin&&<Link to="/usuarios">Usuários</Link>}{canManageStores&&<><Link to="/lojas">Lojas</Link><Link to="/catalogo">Catálogo</Link><Link to="/configuracoes">Configurações</Link></>}<h2>Modelos institucionais</h2><p className="muted">Selecione o arquivo oficial na emissão. O modelo original permanece intacto.</p><Link to="/planilha">Planilha institucional</Link>{canImport&&<Link to="/chamados/novo">Documento de divergências</Link>}</section></>}/>
             <Route path="/chamados" element={<Records key={pathname + search} />} />
             <Route path="/chamados/novo" element={canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />
