@@ -23,3 +23,16 @@ it("mostra os intervalos reais e copia o TSV do bloco selecionado",async()=>{
   expect(screen.getByRole("button",{name:"Copiar A9:D10"})).toHaveAttribute("data-copied","true");
   expect(screen.getByRole("button",{name:"Gerar Excel institucional atualizado"})).toBeEnabled();
 });
+
+it("não mantém confirmação de cópia após falha na área de transferência",async()=>{
+  Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:mocks.copy.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("permissão"))}});
+  mocks.plan.mockResolvedValue({inserted:1,updated:0,warnings:[],fingerprint:"abc",blocks:[{range:"A9:D9",text:"a\tb"}]});
+  render(<InstitutionalWorkbook standalone storeNames={{"2":"Exemplo"}}/>);
+  fireEvent.change(screen.getByLabelText("Planilha institucional"),{target:{files:[new File(["x"],"modelo.xlsx")]}});
+  fireEvent.submit(screen.getByRole("button",{name:"Analisar destinos e alterações"}).closest("form")!);
+  const copy=await screen.findByRole("button",{name:"Copiar A9:D9"});
+  fireEvent.click(copy);await waitFor(()=>expect(copy).toHaveAttribute("data-copied","true"));
+  fireEvent.click(copy);await waitFor(()=>expect(screen.getByRole("alert")).toHaveTextContent("área de transferência"));
+  expect(copy).toHaveAttribute("data-copied","false");
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});

@@ -71,7 +71,7 @@ test("usa gestão, chamados e XLSX sem rede após a primeira visita", async ({pa
   await expect(page.getByLabel("Data de recebimento")).toHaveValue("2026-11-30");
 
   await page.getByLabel("PLU",{exact:true}).fill("701");
-  await page.getByRole("button",{name:"Buscar PLU no catálogo"}).click();
+  await page.getByLabel("PLU",{exact:true}).press("Enter");
   await expect(page.getByLabel("Descrição",{exact:true})).toHaveValue("Produto sintético 1");
   await page.getByLabel("Quantidade divergente").fill("2");
 

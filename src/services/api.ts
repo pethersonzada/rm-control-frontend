@@ -18,7 +18,7 @@ import type {
   OperationalPolicy, FinanceReview, UnitReference, Diagnostics,
 } from "../domain/types";
 import { exact } from "../domain/money";
-import { waitWithSignal } from "./requestDeadline";
+import { createDeadline, waitWithSignal } from "./requestDeadline";
 
 const environment = import.meta.env;
 export const demoPath = typeof window !== "undefined"
@@ -115,18 +115,19 @@ export function api(
   onUnauthorized?: (error: ApiError) => void,
 ) {
   async function request<T>(path: string, options: RequestInit = {}, binary = false) {
-    const signal = options.signal
-      ? AbortSignal.any([options.signal, AbortSignal.timeout(90_000)])
-      : AbortSignal.timeout(90_000);
+    const deadline=createDeadline(options.signal,90_000);
+    const signal=deadline.signal;
     const headers = new Headers(options.headers);
     if (typeof options.body === "string")
       headers.set("Content-Type", "application/json");
     async function send(force = false) {
+      if(signal.aborted)throw signal.reason;
       const bearer = await waitWithSignal(Promise.resolve().then(()=>token(force)),signal);
       if (!bearer) throw new ApiError(401);
       headers.set("Authorization", "Bearer " + bearer);
+      const url=apiBase()+path;
       try {
-        return await fetch(apiBase() + path, {
+        return await fetch(url, {
           ...options,
           signal,
           headers,
@@ -166,9 +167,12 @@ export function api(
     return await waitWithSignal(result<T>(response),signal);
     } catch(error){
       if(options.signal?.aborted)throw options.signal.reason;
-      if(signal.aborted)throw new ApiError(504,(!options.method||options.method==="GET")?"Tempo limite da consulta. Tente novamente.":"Tempo limite sem confirmação. Confira o registro antes de reenviar.");
+      if(signal.aborted){
+        const readOnly=!options.method||options.method==="GET"||binary||["/imports/preview","/imports/workbook","/imports/image","/imports/approvals/preview","/imports/consolidation/plan"].includes(path);
+        throw new ApiError(504,readOnly?"Tempo limite da consulta. Tente novamente.":"Tempo limite sem confirmação. Confira o registro antes de reenviar.");
+      }
       throw error;
-    }
+    }finally{deadline.dispose();}
   }
 
   async function preview(path: string, body: BodyInit, signal?: AbortSignal) {
