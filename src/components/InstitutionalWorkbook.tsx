@@ -31,7 +31,7 @@ export function InstitutionalWorkbook({storeNames,standalone=false}:{storeNames:
     finally{working.current=false;setBusy(false);}
   }
   async function generate(){
-    if(!file||!selected||!plan||!remote||working.current)return;
+    if(!file||!selected||!plan||plan.updated>0||!remote||working.current)return;
     working.current=true;clipboardAttempt.current++;setBusy(true);setCopied("");setError("");setNotice("");
     try{
       downloadXlsx(await remote.institutionalFill(file,selected,plan.fingerprint),"consolidacao-atualizada.xlsx");
@@ -58,7 +58,7 @@ export function InstitutionalWorkbook({storeNames,standalone=false}:{storeNames:
     {plan&&<section className="stack" aria-label="Prévia institucional">
       <dl className="plan-summary"><div><dt>Linhas novas</dt><dd>{plan.inserted}</dd></div><div><dt>Situações atualizadas</dt><dd>{plan.updated}</dd></div><div><dt>Blocos para colar</dt><dd>{plan.blocks.length}</dd></div></dl>
       {plan.warnings.length>0&&<ul>{plan.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul>}
-      <p className="muted">Aba Consolidação_Chamados · Cole cada bloco na primeira célula indicada.</p><div className="paste-blocks"><div className="paste-head" aria-hidden="true"><span>Intervalo no Excel</span><span>Linhas</span><span>Ação</span></div>
+      {plan.updated>0?<p role="alert" className="error">Existem alterações de situação. Use a triagem pelo D-Supply na Planilha institucional antes de gerar ou copiar este resultado.</p>:<><p className="muted">Aba Consolidação_Chamados · Cole cada bloco na primeira célula indicada.</p><div className="paste-blocks"><div className="paste-head" aria-hidden="true"><span>Intervalo no Excel</span><span>Linhas</span><span>Ação</span></div>
       {plan.blocks.slice(part*30,(part+1)*30).map((block,i)=><div className="paste-block" key={block.range+"-"+i}>
         <strong>{block.range}</strong><span className="muted">{block.text.split("\r\n").length} linha(s)</span>
         <button type="button" aria-label={"Copiar "+block.range} data-copied={copied===block.range} disabled={busy} onClick={()=>void copy(block.range,block.text)}>{copied===block.range?"Copiado ✓":"Copiar "+block.range}</button>
@@ -66,10 +66,10 @@ export function InstitutionalWorkbook({storeNames,standalone=false}:{storeNames:
       </div>
       {plan.blocks.length===0&&<p className="empty">Nenhuma alteração para aplicar neste arquivo.</p>}
       {plan.blocks.length>30&&<div className="actions"><button disabled={part===0} onClick={()=>setPart(part-1)}>Anterior</button><span>Página {part+1}</span><button disabled={(part+1)*30>=plan.blocks.length} onClick={()=>setPart(part+1)}>Próxima</button></div>}
-      <button className="primary" disabled={busy||plan.blocks.length===0} onClick={()=>void generate()}>Gerar Excel institucional atualizado</button>
+      <button className="primary" disabled={busy||plan.blocks.length===0} onClick={()=>void generate()}>Gerar Excel institucional atualizado</button></>}
     </section>}
     {notice&&<p role="status" className="notice">{notice}</p>}
     {error&&<p role="alert" className="error">{error}</p>}
   </div>;
-  return standalone?<section className="form-section stack">{content}</section>:<details className="stack"><summary>Consolidação institucional: inserir e atualizar</summary>{content}</details>;
+  return standalone?<section className="form-section stack">{content}</section>:<details className="stack"><summary>Inserir novos registros a partir do banco</summary>{content}</details>;
 }

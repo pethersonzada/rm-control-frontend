@@ -263,3 +263,21 @@ kbd {font:inherit;font-size:.72rem;border:1px solid var(--line);border-radius:4p
   .ticket-items td:focus-within {background:transparent}
   .ticket-items input {min-width:0;width:100%;font-size:16px;min-height:40px}
 }
+
+/* Triagem institucional: uma entrada, uma revisão, exportação apenas após conferência. */
+.triage-workspace h3{font-size:.9rem;font-weight:650}
+.triage-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.triage-inputs>.stack{min-width:0}
+.triage-inputs textarea{width:100%;min-height:115px}
+.triage-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+.triage-summary>div{border-bottom:1px solid var(--line)}
+.triage-attention{background:var(--pending-bg);color:var(--pending-text);border:1px solid var(--pending-line);border-radius:8px;padding:12px;font-size:.85rem}
+.triage-table{max-height:60vh;overflow:auto}
+.triage-table table{min-width:960px}
+.triage-table td small{display:block}
+.triage-table td:last-child{min-width:260px}
+.triage-decisions{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.triage-decisions button{font-size:.75rem;min-height:32px}
+.triage-decisions button[aria-pressed=true]{background:var(--selection);color:var(--selection-text);border-color:var(--focus)}
+.triage-workspace .paste-block textarea{max-width:100%}
+@media(max-width:740px){.triage-inputs{grid-template-columns:1fr;gap:12px}.triage-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.triage-table{max-height:55vh}}
