@@ -11,3 +11,9 @@ Fluxo de divergência: dados, itens e notas na mesma tela; salvar e emitir docum
 A camada `src/ui-polish.css` centraliza os tokens finais de superfície, texto, borda, foco, elevação e movimento. Fundo frio neutro, superfícies brancas, verde petróleo para ações, bordas de 1px e sombra mínima. Tipografia Inter com números tabulares, títulos compactos e alinhamento numérico à direita. O cabeçalho das tabelas permanece fixo dentro do contêiner de rolagem, sem impedir a navegação por teclado.
 
 Badges usam texto explícito e um marcador discreto: pendente (âmbar), aprovado (verde), reprovado/divergente/atrasado (vermelho), finalizado (azul) e demais estados (neutro). Finalização não implica aprovação de produto. Use o componente StatusBadge nas visualizações de ocorrências. Transições de 150ms, com respeito a prefers-reduced-motion; feedback de cópia no próprio botão, com mensagem acessível. Nenhuma mudança de contrato, navegação, passo ou documento institucional nesta rodada.
+
+## Ergonomia e resiliência
+
+A busca de chamados aguarda 180ms de digitação antes de consultar; exportações ficam indisponíveis enquanto o filtro está pendente. A fila sinaliza atrasos com texto e mantém o identificador fixo na rolagem. Na divergência, Enter no PLU consulta o catálogo, e adicionar item posiciona o foco na nova linha. Em telas estreitas, os itens editáveis são apresentados em grupos de campos, preservando os mesmos dados e a mesma ação de salvar.
+
+Feedback de status deve permanecer dentro do drawer. Mensagens de falha permanecem até nova tentativa, sem repetir gravações automaticamente. Na consolidação, contagens, intervalos e ações de cópia são organizados separadamente. Requisições respeitam cancelamento e prazo inclusive durante a aquisição de token. O lint do projeto usa regras estáticas de sintaxe e segurança do TypeScript; não equivale a uma auditoria ESLint completa. Não altere os contratos da API, banco ou documentos oficiais.

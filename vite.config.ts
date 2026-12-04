@@ -17,7 +17,7 @@ function offlineDemo(): Plugin {
         const assets = ${JSON.stringify(assets)};
         const scopePath = new URL(self.registration.scope).pathname;
         const scope = scopePath.endsWith("/") ? scopePath.slice(0,-1) : scopePath;
-        const routes = new Set(["/", "/chamados", "/chamados/novo", "/importar", "/fornecedores", "/inventarios", "/usuarios"]
+        const routes = new Set(["/", "/chamados", "/chamados/novo", "/importar", "/fornecedores", "/inventarios", "/usuarios", "/gestao", "/planilha", "/indicadores", "/lojas", "/catalogo", "/configuracoes"]
           .map(route => scope + route));
         if (scope) routes.add(scope);
         self.addEventListener("install", event => {

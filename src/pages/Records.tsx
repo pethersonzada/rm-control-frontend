@@ -1,6 +1,7 @@
 import { consolidationBlocks, consolidationTsv } from "../domain/consolidation";
 import { Link, useSearchParams } from "react-router-dom";
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { TicketForm } from "./Tickets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecordTable } from "../components/RecordTable";
@@ -18,7 +19,8 @@ export function Records() {
   const queue = requestedQueue && Object.hasOwn(queueLabels, requestedQueue) ? requestedQueue as Queue : undefined;
   const [search, setSearch] = useState(params.get("buscar") ?? "");
   const [editing, setEditing] = useState<Occurrence | null>(null);
-  const delayed = useDeferredValue(search);
+  const delayed = useDebouncedValue(search,180);
+  const searchPending=delayed!==search;
   const [status, setStatus] = useState(params.get("status") ?? "");
   const [store, setStore] = useState(params.get("loja") ?? "");
   const [reason, setReason] = useState("");
@@ -50,21 +52,26 @@ export function Records() {
   useEffect(() => () => exportController?.abort(), [exportController]);
   const query = useQuery({
     queryKey: ["records", filters, cursor],
-    enabled: !invalidDates,
+    enabled: !invalidDates && !searchPending,
     queryFn: ({ signal }) =>
       remote
         ? remote.records(filters, cursor, signal)
         : Promise.resolve(demoRecords(filters, cursor)),
   });
   const stores = useQuery({queryKey:["stores"], enabled:Boolean(remote), queryFn:({signal}) => remote!.stores(signal)});
-  const names = Object.fromEntries((stores.data ?? []).map(store => [store.code, store.name]));
+  const names = useMemo(()=>Object.fromEntries((stores.data ?? []).map(store => [store.code, store.name])),[stores.data]);
   const data = query.data?.records || [];
   const [copyBlock,setCopyBlock] = useState<keyof typeof consolidationBlocks>("A:D");
   const searchBox = useRef<HTMLInputElement>(null);
+  const saveStatus=useCallback(async (record:Occurrence,target:string)=>{
+    if(!remote) return;
+    await remote.status(record,target);
+    await Promise.all(["records","summary","dashboard-queue","ticket-history"].map(key=>client.invalidateQueries({queryKey:[key]})));
+  },[remote,client]);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-          !(event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable],dialog"))) {
+      if (event.key === "/" && !event.repeat && !event.isComposing && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey &&
+          !(event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable],dialog") || document.querySelector("dialog[open]"))) {
         event.preventDefault();
         searchBox.current?.focus();
       }
@@ -79,7 +86,8 @@ export function Records() {
     [includeTests ? "Inclui chamados de teste" : "", () => setIncludeTests(false)],
   ];
   async function exportCsv() {
-    setError("");
+    if(exporting||searchPending||invalidDates)return;
+    setError("");setNotice("");
     setExporting(true);
     const controller = new AbortController();
     setExportController(controller);
@@ -90,7 +98,10 @@ export function Records() {
       }
       const all: Occurrence[] = [];
       let next: number | null = 0;
+      const visited=new Set<number>();
       while (next !== null) {
+        if(visited.has(next))throw new Error("Paginação inconsistente. Aplique filtros e tente novamente.");
+        visited.add(next);
         const page = await remote.records(filters, next, controller.signal);
         all.push(...page.records);
         if (all.length > 10_000)
@@ -109,8 +120,8 @@ export function Records() {
   }
 
   async function exportXlsx() {
-    if (!remote || exporting) return;
-    setError(""); setExporting(true);
+    if (!remote || exporting || searchPending || invalidDates) return;
+    setError("");setNotice(""); setExporting(true);
     const controller = new AbortController(); setExportController(controller);
     try {
       const blob = await remote.exportWorkbook(filters, controller.signal);
@@ -133,13 +144,13 @@ export function Records() {
         }}>Remover filtro da fila</button></div>}
         <div className="quick-filters" aria-label="Filtros rápidos">{[["","Todos"],["AGU. ANALISE","Aguardando análise"],["EM ANALISE","Em análise"],["AGU. CONFERENCIA LOJA","Conferência"],["FINALIZADO","Finalizados"],["REPROVADO","Reprovados"]].map(([value,label])=><button type="button" key={value} aria-pressed={status===value&&!queue} onClick={()=>{setStatus(value);setCursors([0]);if(queue){const next=new URLSearchParams(params);next.delete("fila");if(value)next.set("status",value);else next.delete("status");setParams(next);}}}>{label}</button>)}</div>
         <div className="filter-grid record-filters">
-          <label>
-            Pesquisar
+          <label className="search-field">
+            <span>Pesquisar <kbd aria-hidden="true">/</kbd></span>
             <input
               ref={searchBox} aria-keyshortcuts="/"
               value={search}
               maxLength={100}
-              placeholder="Chamado, carga ou PLU  ·  /"
+              placeholder="Chamado, carga ou PLU"
               onChange={(event) => {
                 setCursors([0]);
                 setSearch(event.target.value);
@@ -267,11 +278,11 @@ export function Records() {
           </p>
         )}
         <details className="secondary-tools"><summary>Exportações complementares</summary><div className="actions">
-          {remote && <button className="secondary" aria-label="Gerar planilha Excel" disabled={invalidDates||exporting} onClick={()=>void exportXlsx()}>Exportar Excel (.xlsx)</button>}
+          {remote && <button className="secondary" aria-label="Gerar planilha Excel" disabled={invalidDates||searchPending||exporting} onClick={()=>void exportXlsx()}>Exportar Excel (.xlsx)</button>}
           <button
             className="secondary"
             onClick={() => void exportCsv()}
-            disabled={invalidDates || !query.data || exporting}
+            disabled={invalidDates || searchPending || !query.data || exporting}
           >
             {exporting ? "Exportando…" : "Exportar CSV"}
           </button>
@@ -281,8 +292,8 @@ export function Records() {
             {Object.entries(consolidationBlocks).map(([key,label]) => <option key={key} value={key}>{key} · {label}</option>)}
           </select></label>
           <p>Confira a linha inicial no Excel. Cada produto ocupa uma linha, na ordem da consulta.</p>
-          <button disabled={!data.some(record => record.items.length) || query.isFetching || invalidDates}
-            onClick={async () => {try { await navigator.clipboard.writeText(consolidationTsv(data,copyBlock)); setNotice("Produtos copiados para o Excel."); }
+          <button disabled={!data.some(record => record.items.length) || query.isFetching || searchPending || invalidDates}
+            onClick={async () => {setError("");setNotice("");try { await navigator.clipboard.writeText(consolidationTsv(data,copyBlock)); setNotice("Produtos copiados para o Excel."); }
               catch { setError("Falha ao copiar. Confira a permissão da área de transferência."); }}}>Copiar bloco {copyBlock}</button>
         </details>
         </details>
@@ -297,30 +308,22 @@ export function Records() {
           </p>
         )}
         <QueryState
-          loading={!invalidDates && query.isPending}
+          loading={!invalidDates && (query.isPending||searchPending)}
           error={query.error}
           retry={() => void query.refetch()}
         />
-        {query.data && (
+        {query.data && !searchPending && !invalidDates && (
           <>
-            <p>{data.length} chamado(s) nesta página.</p>
+            <div className="queue-meta"><p>{data.length} chamado(s) nesta página.</p>{query.isFetching&&<span className="muted">Atualizando…</span>}</div>
             <RecordTable
               records={data}
               showHistory={Boolean(remote)}
               sidePanel
               storeNames={names}
               onNativeEdit={remote && identity?.role !== "viewer" ? setEditing : undefined}
-              onStatus={
-                remote && identity?.role !== "viewer"
-                  ? async (record, target) => {
-                      await remote.status(record, target);
-                      await client.invalidateQueries();
-                      setNotice("Status atualizado.");
-                    }
-                  : undefined
-              }
+              onStatus={remote && identity?.role !== "viewer" ? saveStatus : undefined}
             />
-            {!data.length && identity?.role !== "viewer" && <Link to="/chamados/novo">Criar chamado</Link>}
+            {!data.length && <div className="actions empty-actions">{advancedFilters.some(([label])=>Boolean(label))||queue?<button onClick={()=>{setSearch("");setStatus("");setStore("");setReason("");setFrom("");setTo("");setIncludeTests(false);setCursors([0]);setParams({});}}>Limpar filtros</button>:identity?.role!=="viewer"?<Link to="/chamados/novo">Criar chamado</Link>:null}</div>}
             <div className="actions">
               <button
                 disabled={cursors.length === 1}

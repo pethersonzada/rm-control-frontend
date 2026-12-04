@@ -3,20 +3,79 @@
   "buildCommand": "npm run build:demo",
   "installCommand": "npm ci",
   "outputDirectory": "dist",
-  "redirects": [{"source": "/", "has": [{"type": "host", "value": "rm-control-homologacao.vercel.app"}], "destination": "https://rm-control-frontend.vercel.app/", "permanent": false}, {"source": "/:path*", "has": [{"type": "host", "value": "rm-control-homologacao.vercel.app"}], "destination": "https://rm-control-frontend.vercel.app/:path*", "permanent": false}],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "rm-control-homologacao.vercel.app"
+        }
+      ],
+      "destination": "https://rm-control-frontend.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "rm-control-homologacao.vercel.app"
+        }
+      ],
+      "destination": "https://rm-control-frontend.vercel.app/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
-    {"source": "/recebimento", "destination": "/index.html"},
-    {"source": "/demo", "destination": "/index.html"},
-    {"source": "/demo/", "destination": "/index.html"},
-    {"source": "/demo/chamados", "destination": "/index.html"},
-    {"source": "/demo/chamados/novo", "destination": "/index.html"},
-    {"source": "/demo/importar", "destination": "/index.html"},
-    {"source": "/demo/fornecedores", "destination": "/index.html"},
-    {"source": "/demo/inventarios", "destination": "/index.html"},
-    {"source": "/demo/lojas", "destination": "/index.html"},
-    {"source": "/demo/configuracoes", "destination": "/index.html"},
-    {"source": "/demo/catalogo", "destination": "/index.html"},
-    {"source": "/demo/usuarios", "destination": "/index.html"},
+    {
+      "source": "/recebimento",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/chamados",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/chamados/novo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/importar",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/fornecedores",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/inventarios",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/lojas",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/configuracoes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/catalogo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/usuarios",
+      "destination": "/index.html"
+    },
     {
       "source": "/api/health",
       "destination": "/health.json"
@@ -25,15 +84,60 @@
       "source": "/chamados",
       "destination": "/index.html"
     },
-    {"source": "/chamados/novo", "destination": "/index.html"},
-    {"source": "/fornecedores", "destination": "/index.html"},
-    {"source": "/usuarios", "destination": "/index.html"},
+    {
+      "source": "/chamados/novo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/fornecedores",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/usuarios",
+      "destination": "/index.html"
+    },
     {
       "source": "/importar",
       "destination": "/index.html"
     },
     {
       "source": "/inventarios",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/planilha",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/gestao",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/indicadores",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lojas",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/catalogo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/configuracoes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/planilha",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/gestao",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/indicadores",
       "destination": "/index.html"
     }
   ],

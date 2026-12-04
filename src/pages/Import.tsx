@@ -111,7 +111,7 @@ export function ImportPage() {
 
   async function analyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || sent.current) return;
+    if (busy || sent.current || active.current || saving.current) return;
     clear();
     if (!remote || source === "sample") {
       setPreview(demoPreview(scenario));
@@ -322,7 +322,7 @@ export function ImportPage() {
         </fieldset>
         <div className="actions wizard-actions">
           <button className="primary" disabled={busy !== null || sent.current}>
-            Analisar dados
+            {busy==="analyze"?"Analisando…":"Analisar dados"}
           </button>
           {source === "workbook" && mappingStep && !busy && <button type="button" onClick={() => {setMappingStep(false);setMapping({});setSheet("");}}>Usar detecção automática</button>}
           <button type="button" disabled={busy !== null} onClick={()=>{if(!sent.current||window.confirm("A gravação anterior pode ter sido concluída. Confira os chamados antes de abrir outro lote. Descartar a prévia?"))discard();}}>Limpar importação</button>
@@ -330,14 +330,14 @@ export function ImportPage() {
             <button
               type="button"
               className="secondary"
-              onClick={() => active.current?.abort()}
+              disabled={!active.current} onClick={() => active.current?.abort()}
             >
               Cancelar prévia
             </button>
           )}
         </div>
         {busy === "analyze" && (
-          <div role="status"><p>Enviando e analisando dados…</p><progress aria-label="Processando a importação" /></div>
+          <div role="status" className="working-feedback"><p>Enviando e analisando dados…</p><progress aria-label="Processando a importação" /></div>
         )}
         {notice && (demo||!completed) && <div className="notice actions"><p role="status">{notice}</p>{!demo&&<Link to="/planilha">Copiar ou gerar Excel</Link>}</div>}
         {!preview && error && (

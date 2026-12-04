@@ -18,6 +18,7 @@ import type {
   OperationalPolicy, FinanceReview, UnitReference, Diagnostics,
 } from "../domain/types";
 import { exact } from "../domain/money";
+import { waitWithSignal } from "./requestDeadline";
 
 const environment = import.meta.env;
 export const demoPath = typeof window !== "undefined"
@@ -121,7 +122,7 @@ export function api(
     if (typeof options.body === "string")
       headers.set("Content-Type", "application/json");
     async function send(force = false) {
-      const bearer = await token(force);
+      const bearer = await waitWithSignal(Promise.resolve().then(()=>token(force)),signal);
       if (!bearer) throw new ApiError(401);
       headers.set("Authorization", "Bearer " + bearer);
       try {
@@ -134,13 +135,14 @@ export function api(
         });
       } catch (error) {
         if (options.signal?.aborted) throw error;
-        if (signal.aborted) throw new ApiError(503);
+        if (signal.aborted) throw signal.reason;
         throw new ApiError(
           0,
           "Falha de conexão com a API. Confira a rede e tente novamente.",
         );
       }
     }
+    try {
     let response = await send();
     if (response.status === 401 && !signal.aborted) {
       try {
@@ -160,8 +162,13 @@ export function api(
         new ApiError(403, "Conta sem autorização para acessar o RM Control."),
       );
     }
-    if (binary && response.ok) return (await response.blob()) as T;
-    return result<T>(response);
+    if (binary && response.ok) return (await waitWithSignal(response.blob(),signal)) as T;
+    return await waitWithSignal(result<T>(response),signal);
+    } catch(error){
+      if(options.signal?.aborted)throw options.signal.reason;
+      if(signal.aborted)throw new ApiError(504,(!options.method||options.method==="GET")?"Tempo limite da consulta. Tente novamente.":"Tempo limite sem confirmação. Confira o registro antes de reenviar.");
+      throw error;
+    }
   }
 
   async function preview(path: string, body: BodyInit, signal?: AbortSignal) {
