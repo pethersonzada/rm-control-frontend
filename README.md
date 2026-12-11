@@ -93,3 +93,11 @@ Consulte [arquitetura](ARCHITECTURE.md), [regras operacionais](BUSINESS_RULES.md
 Em Chamados, abra a consolidação institucional, envie a versão oficial da planilha e selecione a loja. Confira as linhas novas e situações alteradas; copie cada intervalo para o Excel ou gere uma cópia preservada. Após criar um chamado ou abrir seus detalhes, use a emissão de divergências e informe quantidades de NF/conferência quando conhecidas. O XLSX mantém o formulário e a área de impressão; salve a aba como PDF pelo Excel.
 
 Em Importar, o print pode produzir candidatos de decisão por cor. Selecione a ocorrência e a loja, revise a associação de cada PLU e confirme; decisões anteriores diferentes exigem confirmação explícita. Status oficial, acompanhamento interno e decisão de produto são exibidos separadamente.
+
+## Conversor FLV
+
+No menu do RM Control, abra **Conversor FLV**. Cole a tabela da conferência com Ctrl+V ou selecione um XLSX ou TSV de uma aba. Clique em **Converter**, abra os produtos na prévia para revisar os campos e confira a aba **Formato antigo**. Produtos pendentes e registros inválidos aparecem na lista de exclusões. Revise os avisos e confirme a exportação parcial quando houver exclusões.
+
+A conversão nova usa 11 colunas, com validade em B a E na segunda linha. Para reproduzir o layout com validade em F a I, escolha essa opção antes de exportar. Esse layout também é identificado automaticamente na leitura de planilhas antigas. Na leitura de um XLSX antigo com mais de um registro de validade por produto, o conversor preserva as linhas adicionais em F a I. A cópia e o TSV usam células tabuladas. O Excel e a cópia HTML podem representar as mesclagens.
+
+Use **Copiar planilha convertida**, **Baixar Excel** ou **Baixar TSV**. O processamento ocorre na memória do navegador. Use **Limpar** ou saia da página para remover os dados da sessão de conversão. A compatibilidade com o aplicativo externo ainda requer uma importação real de homologação.
