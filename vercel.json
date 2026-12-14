@@ -139,6 +139,18 @@
     {
       "source": "/demo/indicadores",
       "destination": "/index.html"
+    },
+    {
+      "source": "/ferramentas/conversor-flv",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo/ferramentas/conversor-flv",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/modelos",
+      "destination": "/index.html"
     }
   ],
   "headers": [

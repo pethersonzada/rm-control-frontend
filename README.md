@@ -10,7 +10,7 @@ A versão autenticada oferece a mesma demo em `/demo`, com cache limitado a esse
 
 ## Desenvolvimento
 
-Node.js 22.17 ou superior. O ambiente de CI usa Node 22.22.
+Use Node.js 24.15.0 (ver `.nvmrc` e `engines` em `package.json`). O CI usa a mesma versão. O lockfile fixa unzipper 0.12.5 e uuid 11.1.1 na cadeia do ExcelJS. Auditoria de altas/críticas é obrigatória; glob 7 permanece moderado até migração compatível.
 
 ```bash
 npm ci
@@ -93,3 +93,23 @@ Consulte [arquitetura](ARCHITECTURE.md), [regras operacionais](BUSINESS_RULES.md
 Em Chamados, abra a consolidação institucional, envie a versão oficial da planilha e selecione a loja. Confira as linhas novas e situações alteradas; copie cada intervalo para o Excel ou gere uma cópia preservada. Após criar um chamado ou abrir seus detalhes, use a emissão de divergências e informe quantidades de NF/conferência quando conhecidas. O XLSX mantém o formulário e a área de impressão; salve a aba como PDF pelo Excel.
 
 Em Importar, o print pode produzir candidatos de decisão por cor. Selecione a ocorrência e a loja, revise a associação de cada PLU e confirme; decisões anteriores diferentes exigem confirmação explícita. Status oficial, acompanhamento interno e decisão de produto são exibidos separadamente.
+
+## Conversor FLV
+
+No menu do RM Control, abra **Conversor FLV**. Cole a tabela da conferência com Ctrl+V ou selecione um XLSX de uma aba, CSV ou TSV. Clique em **Converter**, abra os produtos na prévia para revisar os campos e confira a aba **Formato antigo**. Produtos pendentes e registros inválidos aparecem na lista de exclusões. Revise os avisos e confirme a exportação parcial quando houver exclusões.
+
+A conversão nova usa 11 colunas, com validade em B a E na segunda linha. Para reproduzir o layout com validade em F a I, escolha essa opção antes de exportar. Esse layout também é identificado automaticamente na leitura de planilhas antigas. Na leitura de um XLSX antigo com mais de um registro de validade por produto, o conversor preserva as linhas adicionais em F a I. A cópia e o TSV usam células tabuladas. O Excel e a cópia HTML podem representar as mesclagens.
+
+Use **Copiar planilha convertida**, **Baixar Excel** ou **Baixar TSV**. O processamento ocorre na memória do navegador. Use **Limpar** ou saia da página para remover os dados da sessão de conversão. A compatibilidade com o aplicativo externo ainda requer uma importação real de homologação.
+
+## Recebimentos
+
+A fila operacional aceita períodos, filtros por fornecedor e conferente, programação, início de conferência, cancelamento justificado, histórico individual e exportação gerencial do mesmo recorte. Os indicadores de recebimento usam a API; não há dados simulados nesse módulo. A CI fixa a revisão candidata do backend para validar o contrato real.
+
+### RC1: limites de arquivos FLV
+
+O navegador valida o diretório ZIP e o tamanho real das partes antes de carregar o ExcelJS. Recusa caminhos anômalos, macros, vínculos externos, compactação excessiva e coordenadas fora de 11 colunas e 10 mil linhas. Limites provisórios: 5 MB comprimidos, 24 MB descompactados, 8 MB por parte. TSV normaliza tabulações/quebras internas para evitar criação de células não previstas. O aplicativo legado ainda requer homologação manual.
+
+## RC1
+
+A CI de integração usa o backend 06a8504ed5f7ba04bd0f9afead3776f96758b3f7. Consulte [matriz de aceite](docs/rc1-aceite.md), [riscos de segurança](docs/rc1-seguranca.md) e [reconciliação das PRs](docs/rc1-reconciliacao.md). O relatório de inventário XLSX separa as divergências e os chamados vinculados em abas distintas, sem inferir compensação financeira. Valores desconhecidos ficam em branco. A publicação depende de autorização e homologação operacional.

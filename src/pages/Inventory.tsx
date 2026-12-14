@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { money } from "../domain/money";
+import {downloadInventoryReport} from "../domain/inventoryReport";
 import type { InventoryResult, InventoryRequest } from "../domain/types";
 import { useWorkspace } from "../hooks/workspace";
 import { demo } from "../services/api";
@@ -36,6 +37,8 @@ export function Inventory() {
   const { remote, identity } = useWorkspace();
   const [result, setResult] = useState<InventoryResult | null>(null);
   const [error, setError] = useState("");
+  const [resultStore,setResultStore] = useState("");
+  const [exporting,setExporting] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function reconcile(event: FormEvent<HTMLFormElement>) {
@@ -45,10 +48,12 @@ export function Inventory() {
     setBusy(true);
     try {
       const data = new FormData(event.currentTarget);
+      const selectedStore=remote && !demo ? String(data.get("store")) : demoInventoryInput.destination;
+      setResultStore(selectedStore);
       setResult(
         remote && !demo
           ? await remote.reconcile({
-              destination: String(data.get("store")),
+              destination: selectedStore,
               items: parseLines(String(data.get("inventory"))),
             })
           : demoInventory(),
@@ -110,6 +115,8 @@ export function Inventory() {
         <section className="panel stack">
           <h2>Resultado da conferência</h2>
           <p>{result.note}</p>
+          <div className="actions"><button type="button" disabled={exporting} onClick={async()=>{setExporting(true);setError("");try{await downloadInventoryReport(result,resultStore);}catch(caught){setError((caught as Error).message);}finally{setExporting(false);}}}>{exporting?"Exportando…":"Exportar conferência XLSX"}</button></div>
+          <p className="muted">O arquivo separa as divergências dos chamados vinculados. Não calcula compensações nem totais financeiros.</p>
           <div
             className="table-wrap"
             role="region"

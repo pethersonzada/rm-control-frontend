@@ -7,7 +7,7 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
   const root=process.env.RM_INTEGRATION_FIXTURES!;
   const tokens=JSON.parse(await readFile(join(root,"tokens.json"),"utf8"));
   const api="http://127.0.0.1:8001";
-  async function identity(target:typeof page,role:"owner"|"operator"){
+  async function identity(target:typeof page,role:"owner"|"operator"|"operator2"){
     const account={localId:"qa-"+role,email:role+"@example.invalid",emailVerified:true};
     await target.route("https://identitytoolkit.googleapis.com/**",route=>{
       if(route.request().url().includes("signInWithPassword"))return route.fulfill({json:{...account,idToken:tokens[role],refreshToken:"qa-refresh",expiresIn:"3600"}});
@@ -74,6 +74,91 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await expect(operator.getByRole("cell",{name:"Fornecedor integração",exact:true})).toBeVisible();
     await operator.reload();
     await expect(operator.getByRole("cell",{name:"Fornecedor integração",exact:true})).toBeVisible();
+    console.log("QA: recebimento");
+    await openWorkspace(operator,"Recebimento diário");
+    await operator.getByRole("button",{name:"Agendar recebimento"}).click();
+    await operator.getByLabel("Fornecedor",{exact:true}).fill("Entrega QA");
+    await operator.getByLabel("Ordem",{exact:true}).fill("1");
+    await operator.getByLabel("Horário programado",{exact:true}).fill("08:00");
+    await operator.getByLabel("Check-in",{exact:true}).fill("08:15");
+    await operator.getByLabel("Início da conferência",{exact:true}).fill("08:30");
+    await operator.getByLabel("Conferente",{exact:true}).fill("Conferente QA");
+    await operator.getByRole("button",{name:"Salvar recebimento"}).click();
+    await expect(operator.getByRole("cell",{name:"Entrega QA",exact:true})).toBeVisible();
+    await operator.getByRole("button",{name:"Editar",exact:true}).click();
+    await operator.getByLabel("Situação",{exact:true}).selectOption("RECEBIDO");
+    await operator.getByLabel("Conclusão",{exact:true}).fill("09:00");
+    await operator.getByRole("button",{name:"Salvar recebimento"}).click();
+    await expect(operator.getByRole("cell",{name:"Recebido",exact:true})).toBeVisible();
+    await operator.getByRole("button",{name:"Histórico",exact:true}).click();
+    await expect(operator.locator("summary").filter({hasText:"Aguardando → Recebido"})).toBeVisible();
+    const receiptDate=await operator.getByLabel("Data da fila / final").inputValue();
+    const delivery=await request.get(api+"/receipts?store=7&day="+receiptDate,{headers:{Authorization:"Bearer "+tokens.operator}});
+    const deliveryId=(await delivery.json()).records[0].id;
+    const receiptReport=await request.get(api+"/receipts/gerencial.xlsx?store=7&day="+receiptDate,{headers:{Authorization:"Bearer "+tokens.operator}});
+    expect(receiptReport.status()).toBe(200);
+    expect((await receiptReport.body()).subarray(0,4).toString("hex")).toBe("504b0304");
+    console.log("QA: isolamento de segunda loja");
+    const secondContext=await browser.newContext();
+    try {
+      const second=await secondContext.newPage();
+      await identity(second,"operator2");
+      await expect(second.getByRole("heading",{name:"Acesso pendente"})).toBeVisible();
+      await second.getByRole("button",{name:"Solicitar acesso"}).click();
+      await expect(second.getByText(/Solicitação enviada|Solicitação registrada/)).toBeVisible();
+      const approval=await request.put(api+"/admin/users",{headers:{Authorization:"Bearer "+tokens.owner},data:{uid:"qa-operator2",role:"importer",stores:["2"],active:true}});
+      expect(approval.status()).toBe(200);
+      await second.getByRole("button",{name:"Verificar acesso novamente"}).click();
+      await expect(second.getByRole("heading",{name:"Chamados"})).toBeVisible();
+      const secondHeaders={Authorization:"Bearer "+tokens.operator2};
+      expect((await request.get(api+"/receipts?store=7&day="+receiptDate,{headers:secondHeaders})).status()).toBe(403);
+      expect((await request.get(api+"/receipts/"+deliveryId+"/history?store=2",{headers:secondHeaders})).status()).toBe(404);
+      expect((await request.get(api+"/receipts/gerencial.xlsx?store=7&day="+receiptDate,{headers:secondHeaders})).status()).toBe(403);
+      const own=await request.get(api+"/receipts?store=2&day="+receiptDate,{headers:secondHeaders});
+      expect(own.status()).toBe(200);
+      expect((await own.json()).records).toEqual([]);
+    } finally {await secondContext.close();}
+    console.log("QA: emissão versionada");
+    const existing=await request.get(api+"/occurrences?store=7",{headers:{Authorization:"Bearer "+tokens.operator}});
+    expect(existing.status()).toBe(200);
+    const ticket=(await existing.json()).records[0].code;
+    await page.goto("/modelos");
+    await expect(page.getByRole("heading",{name:"Versões de modelos e emissões"})).toBeVisible();
+    await page.getByLabel("Loja",{exact:true}).selectOption("7");
+    await page.getByLabel("Tipo",{exact:true}).selectOption("divergencia");
+    await page.getByLabel("Nome do modelo").fill("Divergência QA");
+    await page.getByLabel("Arquivo XLSX").setInputFiles(join(root,"modelo-divergencia.xlsx"));
+    await page.getByLabel("Intervalos autorizados").fill("E5 H5 E6 H6 E8 J8 C11:C22 E11:E22 H11:H22 I11:I22 J11:J22 K11:K22");
+    await page.getByLabel("Confirmo a autorização do arquivo e das células indicadas.").check();
+    await page.getByRole("button",{name:"Registrar versão"}).click();
+    await expect(page.getByText("Versão 1 registrada.")).toBeVisible();
+    await operator.goto("/modelos");
+    await expect(operator.getByRole("heading",{name:"Versões de modelos e emissões"})).toBeVisible();
+    await expect(operator.getByRole("heading",{name:"Registrar modelo"})).toHaveCount(0);
+    await operator.getByLabel("Versão registrada").selectOption({label:"Divergência · Divergência QA · v1"});
+    await operator.getByLabel("Códigos internos completos dos chamados").fill(ticket);
+    await operator.getByLabel("Nome da loja").fill("Loja integração");
+    await operator.getByLabel("Gerente",{exact:true}).fill("Gerente QA");
+    await operator.getByLabel("Responsável",{exact:true}).fill("Operador QA");
+    await operator.getByLabel("Fornecedor",{exact:true}).fill("Fornecedor QA");
+    await operator.getByLabel("Notas fiscais").fill("123");
+    await operator.getByLabel("Esperada",{exact:true}).fill("5");
+    await operator.getByLabel("Recebida",{exact:true}).fill("3");
+    await operator.getByLabel("Diferença",{exact:true}).fill("2");
+    await operator.getByRole("button",{name:"Analisar emissão"}).click();
+    await expect(operator.getByRole("heading",{name:"Prévia da emissão"})).toBeVisible();
+    await operator.getByRole("button",{name:"Confirmar emissão XLSX"}).click();
+    await expect(operator.getByText(/Documento \d+ emitido/)).toBeVisible();
+    const issued=operator.waitForEvent("download");
+    await operator.getByRole("button",{name:/Baixar documento \d+/}).click();
+    const issuedPath=await(await issued).path();
+    expect((await readFile(issuedPath!)).subarray(0,4).toString("hex")).toBe("504b0304");
+    await operator.reload();
+    await operator.getByLabel("Versão registrada").selectOption({label:"Divergência · Divergência QA · v1"});
+    await expect(operator.getByRole("button",{name:/Baixar documento \d+/})).toBeVisible();
+    const secondHeaders={Authorization:"Bearer "+tokens.operator2};
+    expect((await request.get(api+"/templates?store=7",{headers:secondHeaders})).status()).toBe(403);
+    console.log("QA: importação histórica");
     await openWorkspace(operator,"Importar planilha");
     await operator.getByLabel("Origem dos dados").selectOption("workbook");
     await operator.locator("input[type=file]").setInputFiles(join(root,"historico.xlsx"));
@@ -106,5 +191,26 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     expect((await history.json()).events[0].action).toBe("ticket.create");
     const suppliers = await request.get(api+"/supplier-checks?store=19",{headers:scopeHeaders});
     expect((await suppliers.json()).records[0].supplier_name).toBe("Fornecedor integração");
+    const movedReceipts=await request.get(api+"/receipts?store=19&day="+receiptDate,{headers:scopeHeaders});
+    expect((await movedReceipts.json()).records[0].id).toBe(deliveryId);
+    await operator.goto("/inventarios");
+    await operator.getByLabel("Loja",{exact:true}).selectOption("19");
+    await operator.getByLabel("PLU, quantidade, valor e embalagem opcionais").fill("000123;2;;CX-12");
+    await operator.getByRole("button",{name:"Cruzar chamados pendentes"}).click();
+    await expect(operator.getByRole("heading",{name:"Resultado da conferência"})).toBeVisible();
+    await expect(operator.getByRole("cell",{name:"000123",exact:true})).toBeVisible();
+    const inventoryDownload=operator.waitForEvent("download");
+    await operator.getByRole("button",{name:"Exportar conferência XLSX"}).click();
+    expect((await readFile((await(await inventoryDownload).path())!)).subarray(0,4).toString("hex")).toBe("504b0304");
+    for (const [route,title] of [["/indicadores","Hoje"],["/recebimento","Recebimento diário"],["/fornecedores","Fornecedores conferidos"],["/planilha","Planilha institucional"],["/importar","Importar chamados"],["/chamados/novo","Novo chamado"],["/modelos","Versões de modelos e emissões"],["/inventarios","Inventários"]]) {
+      await operator.goto(route);await expect(operator.getByRole("heading",{name:title,exact:true})).toBeVisible();
+      await operator.reload();await expect(operator.getByRole("heading",{name:title,exact:true})).toBeVisible();
+    }
+    for (const [route,title] of [["/gestao","Configurações / Modelos"],["/usuarios","Usuários"],["/lojas","Lojas"],["/catalogo","Catálogo de produtos"],["/configuracoes","Configurações operacionais"]]) {
+      await page.goto(route);await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
+      await page.reload();await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
+    }
+    expect((await request.put(api+"/admin/users",{headers:{Authorization:"Bearer "+tokens.owner},data:{uid:"qa-operator2",role:"importer",stores:["2"],active:false}})).status()).toBe(200);
+    expect((await request.get(api+"/me",{headers:secondHeaders})).status()).toBe(403);
   }finally{await operatorContext.close();}
 });

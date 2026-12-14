@@ -1,5 +1,6 @@
 import type {
-  Receipt, ReceiptInput, Filters,
+  Receipt, ReceiptInput, ReceiptFilters, ReceiptCounts, ReceiptHistory, Filters,
+  TemplateKind, RegisteredTemplate, TemplateSelection, TemplatePreview, IssuedDocument,
   Identity,
   Member,
   InventoryRequest,
@@ -197,6 +198,15 @@ export function api(
     return params;
   }
   return {
+    templates:(store:string,signal?:AbortSignal)=>request<RegisteredTemplate[]>("/templates?"+new URLSearchParams({store}),{signal}),
+    registerTemplate:(store:string,kind:TemplateKind,label:string,ranges:string[],file:File)=>{
+      const body=new FormData();body.append("store",store);body.append("kind",kind);body.append("label",label);body.append("ranges",JSON.stringify(ranges));body.append("file",file);
+      return request<RegisteredTemplate>("/templates",{method:"POST",body});
+    },
+    previewTemplate:(id:number,selection:TemplateSelection)=>request<TemplatePreview>("/templates/"+id+"/preview",{method:"POST",body:JSON.stringify(selection)}),
+    issueTemplate:(id:number,selection:TemplateSelection)=>request<IssuedDocument>("/templates/"+id+"/generate",{method:"POST",body:JSON.stringify(selection)}),
+    templateDocuments:(id:number,store:string,offset:number,signal?:AbortSignal)=>request<{records:IssuedDocument[];next:number|null}>("/templates/"+id+"/documents?"+new URLSearchParams({store,offset:String(offset)}),{signal}),
+    downloadTemplateDocument:(id:number,document:number,store:string)=>request<Blob>("/templates/"+id+"/documents/"+document+"/xlsx?"+new URLSearchParams({store}),{},true),
     units: (code:string,signal?:AbortSignal)=>request<UnitReference[]>('/admin/units?code='+encodeURIComponent(code),{signal}),
     saveUnit: (data:UnitReference)=>request<UnitReference>('/admin/units',{method:'PUT',body:JSON.stringify(data)}),
     diagnostics: (signal?:AbortSignal)=>request<Diagnostics>('/admin/diagnostics',{signal}),
@@ -254,9 +264,11 @@ export function api(
       body.append("page",String(page));body.append("payload",JSON.stringify(details));
       return request<Blob>("/imports/divergence/document",{method:"POST",body},true);
     },
-    dailyExport:(store:string,day:string) => request<Blob>("/receipts/gerencial.xlsx?"+new URLSearchParams({store,day}),{},true),
-    receipts:(store:string, day:string, offset:number, signal:AbortSignal) =>
-      request<{records:Receipt[];next:number|null}>("/receipts?" + new URLSearchParams({store,day,offset:String(offset)}), {signal}),
+    dailyExport:(store:string,day:string,filters:ReceiptFilters={}) => request<Blob>("/receipts/gerencial.xlsx?"+new URLSearchParams({store,day,...filters}),{},true),
+    receipts:(store:string, day:string, offset:number, signal:AbortSignal, filters:ReceiptFilters={}) =>
+      request<{records:Receipt[];next:number|null;counts:ReceiptCounts}>("/receipts?" + new URLSearchParams({store,day,offset:String(offset),...filters}), {signal}),
+    receiptHistory:(id:number,store:string,offset:number,signal:AbortSignal) =>
+      request<ReceiptHistory>(`/receipts/${id}/history?`+new URLSearchParams({store,offset:String(offset)}),{signal}),
     saveReceipt:(data:ReceiptInput, key:string, current?:Receipt) => current
       ? request<Receipt>(`/receipts/${current.id}?revision=${current.revision}`,{method:"PUT",body:JSON.stringify(data)})
       : request<Receipt>("/receipts",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify(data)}),

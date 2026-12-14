@@ -302,10 +302,14 @@ export interface Diagnostics {
 }
 
 export interface ReceiptInput {
-  store:string; day:string; supplier:string; sequence:number; status:"AGUARDANDO"|"RECEBIDO"|"NAO_RECEBIDO";
+  store:string; day:string; supplier:string; sequence:number; status:"AGUARDANDO"|"RECEBIDO"|"NAO_RECEBIDO"|"CANCELADO";
   check_in:string|null; finished:string|null; checker:string|null; category:string|null; notes:string|null;
   reason:string|null; ticket:string|null;
+  scheduled_time?:string|null; conference_started?:string|null; delay_reason?:string|null;
 }
+export type ReceiptFilters = {from_day?:string;supplier?:string;checker?:string};
+export type ReceiptCounts = Record<ReceiptInput["status"],number>;
+export type ReceiptHistory = {events:{actor:string;at:string;previous:Receipt|null;current:Receipt}[];next:number|null};
 export interface Receipt extends ReceiptInput {id:number;revision:number}
 
 export interface InstitutionalPlan {
@@ -321,3 +325,9 @@ export interface ApprovalPreview {
   code:string; store:string; load:string; status:string; official_status:string|null; snapshot:string;
   items:{plu:string;description:string;package:string;previous:"APROVADO"|"REPROVADO"|null;approval:"APROVADO"|"REPROVADO"}[];
 }
+
+export type TemplateKind = "consolidacao" | "divergencia";
+export interface RegisteredTemplate {id:number;store:string;kind:TemplateKind;version:number;label:string;sha256:string;policy_hash:string;ranges:string[];actor:string;created_at:string}
+export interface TemplateSelection {store:string;codes:string[];details?:DivergenceFields;page?:number;expected?:string}
+export interface TemplatePreview {fingerprint:string;records:{code:string;snapshot:string}[];inserted?:number;updated?:number;blocks?:unknown;changes?:{cell:string;before:unknown;after:unknown}[];warnings:unknown[]}
+export interface IssuedDocument {id:number;template_id:number;fingerprint:string;sha256:string;records:{code:string;snapshot:string}[];actor:string;created_at:string}
