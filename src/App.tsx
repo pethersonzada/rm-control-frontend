@@ -29,6 +29,7 @@ const FlvConverter = lazy(() => import("./features/flv/Converter"));
 const flvPath = "/ferramentas/conversor-flv";
 
 const Daily = lazy(() => import("./pages/Daily"));
+const InstitutionalModels = lazy(() => import("./pages/InstitutionalModels"));
 function NavigationIcon({path}:{path:string}) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
     {path==="/chamados"?<><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></>:
@@ -127,7 +128,7 @@ function Workspace({
           <nav id="workspace-navigation" data-open={menuOpen} aria-label="Navegação principal">
             {pages.filter(([path])=>!["/chamados/novo", flvPath].includes(path) || canImport).map(([path,label])=>{
               const active=path==="/chamados" ? ["/","/chamados","/importar","/recebimento","/fornecedores","/indicadores","/inventarios"].includes(pathname)
-                : path==="/gestao" ? ["/gestao","/usuarios","/lojas","/catalogo","/configuracoes"].includes(pathname) : pathname===path;
+                : path==="/gestao" ? ["/gestao","/usuarios","/lojas","/catalogo","/configuracoes","/modelos"].includes(pathname) : pathname===path;
               return <Link key={path} to={path} className={"nav-link"+(active?" active":"")} aria-current={active?"page":undefined} onClick={()=>setMenuOpen(false)}><NavigationIcon path={path}/><span>{label}</span></Link>;
             })}
           <div className="aside-bottom">
@@ -189,7 +190,8 @@ function Workspace({
             <Route path="/" element={<Navigate to="/chamados" replace/>}/>
             <Route path="/indicadores" element={<Dashboard key={store} store={store} />} />
             <Route path="/planilha" element={<><div className="page-heading"><h1>Planilha institucional</h1></div>{canImport && !demo ? <><InstitutionalTriage storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/><InstitutionalWorkbook storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/></> : <p className="empty">{demo?"A consolidação institucional está disponível no ambiente operacional.":"Seu perfil possui acesso de consulta."}</p>}<Link to="/chamados">Consultar chamados</Link></>}/>
-            <Route path="/gestao" element={<><h1>Configurações / Modelos</h1><section className="panel stack settings-index" aria-label="Administração"><h2>Organização</h2>{canAdmin&&<Link to="/usuarios">Usuários</Link>}{canManageStores&&<><Link to="/lojas">Lojas</Link><Link to="/catalogo">Catálogo</Link><Link to="/configuracoes">Configurações</Link></>}<h2>Modelos institucionais</h2><p className="muted">Selecione o arquivo oficial na emissão. O modelo original permanece intacto.</p><Link to="/planilha">Planilha institucional</Link>{canImport&&<Link to="/chamados/novo">Documento de divergências</Link>}</section></>}/>
+            <Route path="/gestao" element={<><h1>Configurações / Modelos</h1><section className="panel stack settings-index" aria-label="Administração"><h2>Organização</h2>{canAdmin&&<Link to="/usuarios">Usuários</Link>}{canManageStores&&<><Link to="/lojas">Lojas</Link><Link to="/catalogo">Catálogo</Link><Link to="/configuracoes">Configurações</Link></>}<h2>Modelos institucionais</h2><p className="muted">Selecione o arquivo oficial na emissão. O modelo original permanece intacto.</p><Link to="/planilha">Planilha institucional</Link>{!demo&&<Link to="/modelos">Versões de modelos e emissões</Link>}{canImport&&<Link to="/chamados/novo">Documento de divergências</Link>}</section></>}/>
+            {!demo&&<Route path="/modelos" element={<Suspense fallback={<p role="status">Carregando modelos…</p>}><InstitutionalModels/></Suspense>}/>}
             <Route path={flvPath} element={canImport ? <Suspense fallback={<p role="status">Carregando conversor…</p>}><FlvConverter /></Suspense> : <Navigate to="/chamados" replace />} />
             <Route path="/chamados" element={<Records key={pathname + search} />} />
             <Route path="/chamados/novo" element={canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />

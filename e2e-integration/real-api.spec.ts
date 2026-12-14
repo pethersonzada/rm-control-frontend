@@ -74,6 +74,7 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await expect(operator.getByRole("cell",{name:"Fornecedor integração",exact:true})).toBeVisible();
     await operator.reload();
     await expect(operator.getByRole("cell",{name:"Fornecedor integração",exact:true})).toBeVisible();
+    console.log("QA: recebimento");
     await openWorkspace(operator,"Recebimento diário");
     await operator.getByRole("button",{name:"Agendar recebimento"}).click();
     await operator.getByLabel("Fornecedor",{exact:true}).fill("Entrega QA");
@@ -94,11 +95,14 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     const receiptDate=await operator.getByLabel("Data da fila / final").inputValue();
     const delivery=await request.get(api+"/receipts?store=7&day="+receiptDate,{headers:{Authorization:"Bearer "+tokens.operator}});
     const deliveryId=(await delivery.json()).records[0].id;
+    console.log("QA: isolamento de segunda loja");
     const secondContext=await browser.newContext();
     try {
       const second=await secondContext.newPage();
       await identity(second,"operator2");
       await expect(second.getByRole("heading",{name:"Acesso pendente"})).toBeVisible();
+      await second.getByRole("button",{name:"Solicitar acesso"}).click();
+      await expect(second.getByText(/Solicitação enviada|Solicitação registrada/)).toBeVisible();
       const approval=await request.put(api+"/admin/users",{headers:{Authorization:"Bearer "+tokens.owner},data:{uid:"qa-operator2",role:"importer",stores:["2"],active:true}});
       expect(approval.status()).toBe(200);
       await second.getByRole("button",{name:"Verificar acesso novamente"}).click();
@@ -111,6 +115,7 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
       expect(own.status()).toBe(200);
       expect((await own.json()).records).toEqual([]);
     } finally {await secondContext.close();}
+    console.log("QA: importação histórica");
     await openWorkspace(operator,"Importar planilha");
     await operator.getByLabel("Origem dos dados").selectOption("workbook");
     await operator.locator("input[type=file]").setInputFiles(join(root,"historico.xlsx"));

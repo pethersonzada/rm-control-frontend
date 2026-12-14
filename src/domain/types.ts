@@ -325,3 +325,9 @@ export interface ApprovalPreview {
   code:string; store:string; load:string; status:string; official_status:string|null; snapshot:string;
   items:{plu:string;description:string;package:string;previous:"APROVADO"|"REPROVADO"|null;approval:"APROVADO"|"REPROVADO"}[];
 }
+
+export type TemplateKind = "consolidacao" | "divergencia";
+export interface RegisteredTemplate {id:number;store:string;kind:TemplateKind;version:number;label:string;sha256:string;policy_hash:string;ranges:string[];actor:string;created_at:string}
+export interface TemplateSelection {store:string;codes:string[];details?:DivergenceFields;page?:number;expected?:string}
+export interface TemplatePreview {fingerprint:string;records:{code:string;snapshot:string}[];inserted?:number;updated?:number;blocks?:unknown;changes?:{cell:string;before:unknown;after:unknown}[];warnings:unknown[]}
+export interface IssuedDocument {id:number;template_id:number;fingerprint:string;sha256:string;records:{code:string;snapshot:string}[];actor:string;created_at:string}

@@ -1,5 +1,6 @@
 import type {
   Receipt, ReceiptInput, ReceiptFilters, ReceiptCounts, ReceiptHistory, Filters,
+  TemplateKind, RegisteredTemplate, TemplateSelection, TemplatePreview, IssuedDocument,
   Identity,
   Member,
   InventoryRequest,
@@ -197,6 +198,15 @@ export function api(
     return params;
   }
   return {
+    templates:(store:string,signal?:AbortSignal)=>request<RegisteredTemplate[]>("/templates?"+new URLSearchParams({store}),{signal}),
+    registerTemplate:(store:string,kind:TemplateKind,label:string,ranges:string[],file:File)=>{
+      const body=new FormData();body.append("store",store);body.append("kind",kind);body.append("label",label);body.append("ranges",JSON.stringify(ranges));body.append("file",file);
+      return request<RegisteredTemplate>("/templates",{method:"POST",body});
+    },
+    previewTemplate:(id:number,selection:TemplateSelection)=>request<TemplatePreview>("/templates/"+id+"/preview",{method:"POST",body:JSON.stringify(selection)}),
+    issueTemplate:(id:number,selection:TemplateSelection)=>request<IssuedDocument>("/templates/"+id+"/generate",{method:"POST",body:JSON.stringify(selection)}),
+    templateDocuments:(id:number,store:string,offset:number,signal?:AbortSignal)=>request<{records:IssuedDocument[];next:number|null}>("/templates/"+id+"/documents?"+new URLSearchParams({store,offset:String(offset)}),{signal}),
+    downloadTemplateDocument:(id:number,document:number,store:string)=>request<Blob>("/templates/"+id+"/documents/"+document+"/xlsx?"+new URLSearchParams({store}),{},true),
     units: (code:string,signal?:AbortSignal)=>request<UnitReference[]>('/admin/units?code='+encodeURIComponent(code),{signal}),
     saveUnit: (data:UnitReference)=>request<UnitReference>('/admin/units',{method:'PUT',body:JSON.stringify(data)}),
     diagnostics: (signal?:AbortSignal)=>request<Diagnostics>('/admin/diagnostics',{signal}),

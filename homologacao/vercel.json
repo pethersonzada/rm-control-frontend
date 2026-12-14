@@ -147,6 +147,10 @@
     {
       "source": "/demo/ferramentas/conversor-flv",
       "destination": "/index.html"
+    },
+    {
+      "source": "/modelos",
+      "destination": "/index.html"
     }
   ],
   "headers": [
