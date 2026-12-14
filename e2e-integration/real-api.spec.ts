@@ -7,7 +7,7 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
   const root=process.env.RM_INTEGRATION_FIXTURES!;
   const tokens=JSON.parse(await readFile(join(root,"tokens.json"),"utf8"));
   const api="http://127.0.0.1:8001";
-  async function identity(target:typeof page,role:"owner"|"operator"){
+  async function identity(target:typeof page,role:"owner"|"operator"|"operator2"){
     const account={localId:"qa-"+role,email:role+"@example.invalid",emailVerified:true};
     await target.route("https://identitytoolkit.googleapis.com/**",route=>{
       if(route.request().url().includes("signInWithPassword"))return route.fulfill({json:{...account,idToken:tokens[role],refreshToken:"qa-refresh",expiresIn:"3600"}});
@@ -74,6 +74,43 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await expect(operator.getByRole("cell",{name:"Fornecedor integração",exact:true})).toBeVisible();
     await operator.reload();
     await expect(operator.getByRole("cell",{name:"Fornecedor integração",exact:true})).toBeVisible();
+    await openWorkspace(operator,"Recebimento diário");
+    await operator.getByRole("button",{name:"Agendar recebimento"}).click();
+    await operator.getByLabel("Fornecedor",{exact:true}).fill("Entrega QA");
+    await operator.getByLabel("Ordem",{exact:true}).fill("1");
+    await operator.getByLabel("Horário programado",{exact:true}).fill("08:00");
+    await operator.getByLabel("Check-in",{exact:true}).fill("08:15");
+    await operator.getByLabel("Início da conferência",{exact:true}).fill("08:30");
+    await operator.getByLabel("Conferente",{exact:true}).fill("Conferente QA");
+    await operator.getByRole("button",{name:"Salvar recebimento"}).click();
+    await expect(operator.getByRole("cell",{name:"Entrega QA",exact:true})).toBeVisible();
+    await operator.getByRole("button",{name:"Editar",exact:true}).click();
+    await operator.getByLabel("Situação",{exact:true}).selectOption("RECEBIDO");
+    await operator.getByLabel("Conclusão",{exact:true}).fill("09:00");
+    await operator.getByRole("button",{name:"Salvar recebimento"}).click();
+    await expect(operator.getByRole("cell",{name:"Recebido",exact:true})).toBeVisible();
+    await operator.getByRole("button",{name:"Histórico",exact:true}).click();
+    await expect(operator.getByText("Aguardando → Recebido")).toBeVisible();
+    const receiptDate=await operator.getByLabel("Data da fila / final").inputValue();
+    const delivery=await request.get(api+"/receipts?store=7&day="+receiptDate,{headers:{Authorization:"Bearer "+tokens.operator}});
+    const deliveryId=(await delivery.json()).records[0].id;
+    const secondContext=await browser.newContext();
+    try {
+      const second=await secondContext.newPage();
+      await identity(second,"operator2");
+      await expect(second.getByRole("heading",{name:"Acesso pendente"})).toBeVisible();
+      const approval=await request.put(api+"/admin/users",{headers:{Authorization:"Bearer "+tokens.owner},data:{uid:"qa-operator2",role:"importer",stores:["2"],active:true}});
+      expect(approval.status()).toBe(200);
+      await second.getByRole("button",{name:"Verificar acesso novamente"}).click();
+      await expect(second.getByRole("heading",{name:"Chamados"})).toBeVisible();
+      const secondHeaders={Authorization:"Bearer "+tokens.operator2};
+      expect((await request.get(api+"/receipts?store=7&day="+receiptDate,{headers:secondHeaders})).status()).toBe(403);
+      expect((await request.get(api+"/receipts/"+deliveryId+"/history?store=2",{headers:secondHeaders})).status()).toBe(404);
+      expect((await request.get(api+"/receipts/gerencial.xlsx?store=7&day="+receiptDate,{headers:secondHeaders})).status()).toBe(403);
+      const own=await request.get(api+"/receipts?store=2&day="+receiptDate,{headers:secondHeaders});
+      expect(own.status()).toBe(200);
+      expect((await own.json()).records).toEqual([]);
+    } finally {await secondContext.close();}
     await openWorkspace(operator,"Importar planilha");
     await operator.getByLabel("Origem dos dados").selectOption("workbook");
     await operator.locator("input[type=file]").setInputFiles(join(root,"historico.xlsx"));

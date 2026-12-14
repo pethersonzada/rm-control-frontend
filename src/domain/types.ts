@@ -302,10 +302,14 @@ export interface Diagnostics {
 }
 
 export interface ReceiptInput {
-  store:string; day:string; supplier:string; sequence:number; status:"AGUARDANDO"|"RECEBIDO"|"NAO_RECEBIDO";
+  store:string; day:string; supplier:string; sequence:number; status:"AGUARDANDO"|"RECEBIDO"|"NAO_RECEBIDO"|"CANCELADO";
   check_in:string|null; finished:string|null; checker:string|null; category:string|null; notes:string|null;
   reason:string|null; ticket:string|null;
+  scheduled_time?:string|null; conference_started?:string|null; delay_reason?:string|null;
 }
+export type ReceiptFilters = {from_day?:string;supplier?:string;checker?:string};
+export type ReceiptCounts = Record<ReceiptInput["status"],number>;
+export type ReceiptHistory = {events:{actor:string;at:string;previous:Receipt|null;current:Receipt}[];next:number|null};
 export interface Receipt extends ReceiptInput {id:number;revision:number}
 
 export interface InstitutionalPlan {

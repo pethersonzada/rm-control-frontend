@@ -7,6 +7,7 @@ import { pending, queueLabels, type Filters, type Queue } from "../domain/types"
 import { money } from "../domain/money";
 import { useWorkspace } from "../hooks/workspace";
 import { demoRecords, demoSummary } from "../services/demo";
+import { demo } from "../services/api";
 
 const FinanceChart = lazy(() => import("../components/FinanceChart"));
 
@@ -16,7 +17,10 @@ const oldest: Filters = {
 };
 
 export function Dashboard({store}: {store:string}) {
-  const { remote } = useWorkspace();
+  const { remote,identity } = useWorkspace();
+  const receiptStore=store||(identity?.stores.length===1?identity.stores[0]:"");
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Recife"}).format(new Date());
+  const receipts=useQuery({queryKey:["receipts","dashboard",receiptStore,today],enabled:!demo&&!!remote&&!!receiptStore,queryFn:({signal})=>remote!.receipts(receiptStore,today,0,signal)});
   const [selected,setSelected] = useState<Queue>("oldest");
   const stores = useQuery({queryKey:["stores"], enabled:Boolean(remote), queryFn:({signal}) => remote!.stores(signal)});
   const location = (params: {fila?: Queue; buscar?: string; loja?: string}) => {
@@ -91,6 +95,10 @@ export function Dashboard({store}: {store:string}) {
             </section>
             {remote && !summary.deadline_counts && <small>Calendário operacional sem configuração.</small>}
           </section>
+          {!demo&&<section className="panel stack" aria-label="Recebimentos de hoje"><div className="page-heading"><h2>Recebimentos de hoje</h2><Link to="/recebimento">Abrir fila</Link></div>
+            {!receiptStore?<p>Selecione uma loja para consultar os recebimentos.</p>:<><QueryState loading={receipts.isFetching} error={receipts.error} retry={()=>void receipts.refetch()}/>
+            {receipts.data?.counts&&<dl className="metrics">{([["AGUARDANDO","Aguardando"],["RECEBIDO","Recebidos"],["NAO_RECEBIDO","Não recebidos"],["CANCELADO","Cancelados"]] as const).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{receipts.data.counts[key]}</dd></div>)}</dl>}</>}
+          </section>}
           <section className="panel stack dashboard-finance">
             <h2>Financeiro</h2>
             <dl className="metrics">

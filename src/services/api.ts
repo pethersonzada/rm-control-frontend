@@ -1,5 +1,5 @@
 import type {
-  Receipt, ReceiptInput, Filters,
+  Receipt, ReceiptInput, ReceiptFilters, ReceiptCounts, ReceiptHistory, Filters,
   Identity,
   Member,
   InventoryRequest,
@@ -254,9 +254,11 @@ export function api(
       body.append("page",String(page));body.append("payload",JSON.stringify(details));
       return request<Blob>("/imports/divergence/document",{method:"POST",body},true);
     },
-    dailyExport:(store:string,day:string) => request<Blob>("/receipts/gerencial.xlsx?"+new URLSearchParams({store,day}),{},true),
-    receipts:(store:string, day:string, offset:number, signal:AbortSignal) =>
-      request<{records:Receipt[];next:number|null}>("/receipts?" + new URLSearchParams({store,day,offset:String(offset)}), {signal}),
+    dailyExport:(store:string,day:string,filters:ReceiptFilters={}) => request<Blob>("/receipts/gerencial.xlsx?"+new URLSearchParams({store,day,...filters}),{},true),
+    receipts:(store:string, day:string, offset:number, signal:AbortSignal, filters:ReceiptFilters={}) =>
+      request<{records:Receipt[];next:number|null;counts:ReceiptCounts}>("/receipts?" + new URLSearchParams({store,day,offset:String(offset),...filters}), {signal}),
+    receiptHistory:(id:number,store:string,offset:number,signal:AbortSignal) =>
+      request<ReceiptHistory>(`/receipts/${id}/history?`+new URLSearchParams({store,offset:String(offset)}),{signal}),
     saveReceipt:(data:ReceiptInput, key:string, current?:Receipt) => current
       ? request<Receipt>(`/receipts/${current.id}?revision=${current.revision}`,{method:"PUT",body:JSON.stringify(data)})
       : request<Receipt>("/receipts",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify(data)}),

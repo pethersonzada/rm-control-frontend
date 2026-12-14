@@ -10,7 +10,7 @@ A versão autenticada oferece a mesma demo em `/demo`, com cache limitado a esse
 
 ## Desenvolvimento
 
-Node.js 22.17 ou superior. O ambiente de CI usa Node 22.22.
+Use Node.js 24.15.0 (ver `.nvmrc` e `engines` em `package.json`). O CI usa a mesma versão. O lockfile fixa unzipper 0.12.5 e uuid 11.1.1 na cadeia do ExcelJS. Auditoria de altas/críticas é obrigatória; glob 7 permanece moderado até migração compatível.
 
 ```bash
 npm ci
@@ -101,3 +101,7 @@ No menu do RM Control, abra **Conversor FLV**. Cole a tabela da conferência com
 A conversão nova usa 11 colunas, com validade em B a E na segunda linha. Para reproduzir o layout com validade em F a I, escolha essa opção antes de exportar. Esse layout também é identificado automaticamente na leitura de planilhas antigas. Na leitura de um XLSX antigo com mais de um registro de validade por produto, o conversor preserva as linhas adicionais em F a I. A cópia e o TSV usam células tabuladas. O Excel e a cópia HTML podem representar as mesclagens.
 
 Use **Copiar planilha convertida**, **Baixar Excel** ou **Baixar TSV**. O processamento ocorre na memória do navegador. Use **Limpar** ou saia da página para remover os dados da sessão de conversão. A compatibilidade com o aplicativo externo ainda requer uma importação real de homologação.
+
+## Recebimentos
+
+A fila operacional aceita períodos, filtros por fornecedor e conferente, programação, início de conferência, cancelamento justificado, histórico individual e exportação gerencial do mesmo recorte. Os indicadores de recebimento usam a API; não há dados simulados nesse módulo. A CI fixa a revisão candidata do backend para validar o contrato real.
