@@ -9,7 +9,7 @@ export const receiptLabels:Record<ReceiptInput["status"],string>={AGUARDANDO:"Ag
 const optional = [
   ["scheduled_time","Horário programado","time"],["check_in","Check-in","time"],["conference_started","Início da conferência","time"],
   ["finished","Conclusão","time"],["checker","Conferente","text"],
-  ["category","Categoria","text"],["delay_reason","Motivo do atraso","text"],["reason","Motivo do não recebimento ou cancelamento","text"],
+  ["category","Categoria","text"],["delay_reason","Motivo do atraso","text"],["reason","Motivo do não recebimento, cancelamento ou reabertura","text"],
   ["notes","Observação","text"],["ticket","Código do chamado vinculado","text"],
 ] as const;
 
@@ -23,7 +23,7 @@ export default function Daily(){
   const [checker,setChecker]=useState("");
   const supplierSearch=useDebouncedValue(supplier,300), checkerSearch=useDebouncedValue(checker,300);
   const filters:ReceiptFilters={...(from?{from_day:from}:{}),supplier:supplierSearch,checker:checkerSearch};
-  const validPeriod=!!day&&(!from||from<=day);
+  const validPeriod=!!day&&(!from||(from<=day&&(Date.parse(day)-Date.parse(from))/86400000<=92));
   const [offset,setOffset]=useState(0);
   const [editor,setEditor]=useState<Receipt|"new"|null>(null);
   const [history,setHistory]=useState<Receipt|null>(null);
@@ -47,7 +47,7 @@ export default function Daily(){
       <label>Filtrar fornecedor<input value={supplier} maxLength={200} onChange={e=>{setSupplier(e.target.value);filterChange();}}/></label>
       <label>Filtrar conferente<input value={checker} maxLength={200} onChange={e=>{setChecker(e.target.value);filterChange();}}/></label>
     </fieldset>
-    {!validPeriod&&<p role="alert" className="error">Selecione um período válido.</p>}
+    {!validPeriod&&<p role="alert" className="error">Selecione um período válido de até 93 dias.</p>}
     {list.data?.counts&&<dl className="metrics" aria-label="Indicadores de recebimento">
       {Object.entries(receiptLabels).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{list.data.counts[key as ReceiptInput["status"]]}</dd></div>)}
     </dl>}

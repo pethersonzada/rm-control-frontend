@@ -52,13 +52,14 @@ export default function Converter() {
   function receive(value: string, html = "") {
     resetOutput();
     setText(value);
-    setInput(html ? fromHtml(html) : undefined);
+    try{setInput(html ? fromHtml(html) : undefined);}catch(failure){setInput(undefined);setError((failure as Error).message);}
     if (fileInput.current) fileInput.current.value = "";
   }
 
   function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const html = event.clipboardData.getData("text/html");
-    const parsed = html ? fromHtml(html) : undefined;
+    let parsed:Input|undefined;
+    try{parsed=html?fromHtml(html):undefined;}catch(failure){event.preventDefault();resetOutput();setInput(undefined);setText("");setError((failure as Error).message);return;}
     if (parsed) {
       event.preventDefault();
       receive(event.clipboardData.getData("text/plain") || parsed.rows.map(row => row.join("\t")).join("\n"), html);
@@ -113,7 +114,9 @@ export default function Converter() {
 
   function convert(event: FormEvent) {
     event.preventDefault();
-    const source = input ?? fromText(text);
+    let source:Input;
+    try{source=input??fromText(text);}catch(failure){setResult(undefined);setError((failure as Error).message);return;}
+    if(source.rows.length>10001||source.rows.some(row=>row.length>11)){setResult(undefined);setError("Limite de 10.000 linhas e 11 colunas FLV.");return;}
     const converted = parseRows(source.rows);
     setResult(converted);
     setLayout(converted.layout);

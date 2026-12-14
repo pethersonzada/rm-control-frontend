@@ -18,7 +18,7 @@ function groupLength(rows: string[][], start: number) {
 }
 
 export const toTsv = (rows: string[][]) => rows.map(row => row.map(value => {
-  const safe = safeText(value);
+  const safe = safeText(value.replace(/[\t\r\n]/g," "));
   return safe.includes('"') ? '"' + safe.replaceAll('"', '""') + '"' : safe;
 }).join("\t")).join("\n");
 export function toHtml(rows: string[][], layout: Layout) {

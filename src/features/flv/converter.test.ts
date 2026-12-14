@@ -120,3 +120,26 @@ describe("Conversor FLV", () => {
     expect(workbook.worksheets[0].getCell("A1").value).toBe("'=1+1");
   });
 });
+
+it("recusa ZIP bomb, dimensão esparsa e caminhos perigosos antes de ExcelJS",async()=>{
+  const {default:JSZip}=await import("jszip");
+  const valid=await workbookBytes([["QA"]],"compact");
+  const large=await JSZip.loadAsync(valid);
+  large.file("xl/extra.xml","A".repeat(2_000_000));
+  const bomb=await large.generateAsync({type:"arraybuffer",compression:"DEFLATE"});
+  await expect(fromWorkbook({arrayBuffer:async()=>bomb} as File)).rejects.toThrow();
+  const sparse=await JSZip.loadAsync(valid);
+  const name="xl/worksheets/sheet1.xml";
+  const sheet=await sparse.file(name)!.async("string");
+  sparse.file(name,sheet.replace('r="A1"','r="A1000000"'));
+  const bad=await sparse.generateAsync({type:"arraybuffer"});
+  await expect(fromWorkbook({arrayBuffer:async()=>bad} as File)).rejects.toThrow();
+  const traversal=await JSZip.loadAsync(valid);
+  traversal.file("../unsafe.xml","QA");
+  const outside=await traversal.generateAsync({type:"arraybuffer"});
+  await expect(fromWorkbook({arrayBuffer:async()=>outside} as File)).rejects.toThrow();
+});
+
+it("não cria novas células TSV a partir de controles de texto",()=>{
+  expect(toTsv([["\t=1+1","a\nb","-2"]])).toBe("' =1+1\ta b\t-2");
+});

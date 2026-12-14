@@ -105,3 +105,7 @@ Use **Copiar planilha convertida**, **Baixar Excel** ou **Baixar TSV**. O proces
 ## Recebimentos
 
 A fila operacional aceita períodos, filtros por fornecedor e conferente, programação, início de conferência, cancelamento justificado, histórico individual e exportação gerencial do mesmo recorte. Os indicadores de recebimento usam a API; não há dados simulados nesse módulo. A CI fixa a revisão candidata do backend para validar o contrato real.
+
+### RC1: limites de arquivos FLV
+
+O navegador valida o diretório ZIP e o tamanho real das partes antes de carregar o ExcelJS. Recusa caminhos anômalos, macros, vínculos externos, compactação excessiva e coordenadas fora de 11 colunas e 10 mil linhas. Limites provisórios: 5 MB comprimidos, 24 MB descompactados, 8 MB por parte. TSV normaliza tabulações/quebras internas para evitar criação de células não previstas. O aplicativo legado ainda requer homologação manual.

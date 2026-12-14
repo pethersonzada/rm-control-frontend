@@ -1,10 +1,14 @@
+import {validateWorkbookArchive} from "./archive";
+
 export type Input = { format: string; rows: string[][] };
 
 export function fromHtml(html: string): Input | undefined {
+  if(html.length>5_000_000)throw new Error("Limite de 5 MB de texto FLV.");
   const template = document.createElement("template");
   template.innerHTML = html;
   const table = template.content.querySelector("table");
   if (!table) return;
+  if(table.rows.length>10000)throw new Error("Limite de 10.000 linhas FLV.");
   const rows: string[][] = [];
   for (const [index, row] of [...table.rows].entries()) {
     const cells = rows[index] ?? (rows[index] = []);
@@ -14,7 +18,8 @@ export function fromHtml(html: string): Input | undefined {
       const copy = cell.cloneNode(true) as HTMLTableCellElement;
       copy.querySelectorAll("script,style,template,iframe,object").forEach(element => element.remove());
       cells[column] = copy.textContent ?? "";
-      const width = Math.min(cell.colSpan, 100);
+      const width = cell.colSpan;
+      if(column+width>11)throw new Error("Limite de 11 colunas FLV.");
       const height = Math.min(cell.rowSpan || table.rows.length - index, table.rows.length - index);
       for (let y = 0; y < height; y++) {
         const target = rows[index + y] ?? (rows[index + y] = []);
@@ -33,6 +38,7 @@ function tabularText(text: string, delimiter = "\t") {
   let field = "";
   let quoted = false;
   const endField = () => {
+    if(rows[rows.length-1].length>=11)throw new Error("Limite de 11 colunas FLV.");
     rows[rows.length - 1].push(field);
     field = "";
   };
@@ -46,6 +52,7 @@ function tabularText(text: string, delimiter = "\t") {
       endField();
     } else if (!quoted && char === "\n") {
       endField();
+      if(rows.length>=10001)throw new Error("Limite de 10.000 linhas FLV.");
       rows.push([]);
     } else {
       field += char;
@@ -75,6 +82,7 @@ function csvInput(text: string): Input | undefined {
 }
 
 export function fromCsv(text: string): Input {
+  if(text.length>5_000_000)throw new Error("Limite de 5 MB de texto FLV.");
   const normalized = text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
   const parsed = csvInput(normalized);
   if (!parsed) throw new Error("CSV FLV não reconhecido.");
@@ -82,6 +90,7 @@ export function fromCsv(text: string): Input {
 }
 
 export function fromText(text: string): Input {
+  if(text.length>5_000_000||text.split("\n",10002).length>10001)throw new Error("Limite de 5 MB ou 10.000 linhas FLV.");
   const normalized = text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
   if (/<table(?:\s|>)/i.test(normalized)) {
     const html = fromHtml(normalized);
@@ -110,8 +119,10 @@ export function fromText(text: string): Input {
 
 export async function fromWorkbook(file: File): Promise<Input> {
   const { default: ExcelJS } = await import("exceljs");
+  const data=await file.arrayBuffer();
+  await validateWorkbookArchive(data);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(await file.arrayBuffer());
+  await workbook.xlsx.load(data);
   const sheet = workbook.worksheets[0];
   if (!sheet || workbook.worksheets.length !== 1 || sheet.columnCount > 11 || sheet.rowCount > 10000) {
     throw new Error("Use uma planilha FLV com uma aba, até 11 colunas e até 10.000 linhas.");

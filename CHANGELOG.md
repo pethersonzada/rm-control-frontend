@@ -38,3 +38,9 @@
 
 - Conversão local de tabelas FLV novas e antigas, com revisão editável, aviso de exclusões e exportação em XLSX, TSV e área de transferência.
 - Suporte ao layout de validade em B a E e ao layout em F a I com mesclagem. A importação no aplicativo externo segue pendente de homologação.
+
+## RC1 (candidata em revisão)
+
+- Pré-validação ZIP e limites de planilha FLV antes do ExcelJS.
+- Proteção contra novas células introduzidas por controles de texto e mensagens de erro na conversão.
+- Validação de período e justificativa de reabertura de recebimentos.
