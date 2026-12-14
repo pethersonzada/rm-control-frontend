@@ -91,7 +91,7 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await operator.getByRole("button",{name:"Salvar recebimento"}).click();
     await expect(operator.getByRole("cell",{name:"Recebido",exact:true})).toBeVisible();
     await operator.getByRole("button",{name:"Histórico",exact:true}).click();
-    await expect(operator.getByText("Aguardando → Recebido")).toBeVisible();
+    await expect(operator.locator("summary").filter({hasText:"Aguardando → Recebido"})).toBeVisible();
     const receiptDate=await operator.getByLabel("Data da fila / final").inputValue();
     const delivery=await request.get(api+"/receipts?store=7&day="+receiptDate,{headers:{Authorization:"Bearer "+tokens.operator}});
     const deliveryId=(await delivery.json()).records[0].id;
