@@ -10,7 +10,9 @@ A versão autenticada oferece a mesma demo em `/demo`, com cache limitado a esse
 
 ## Desenvolvimento
 
-Node.js 22.17 ou superior. O ambiente de CI usa Node 22.22.
+Use Node.js 24.15.0 (ver `.nvmrc` e `engines` em `package.json`). O CI usa a mesma versão. Execute `nvm use` antes de `npm ci`.
+
+A auditoria de dependências verifica o lockfile completo e as dependências de execução separadamente, bloqueando vulnerabilidades de severidade alta ou crítica. Não use `npm audit fix --force` sem avaliar regressões. O job de integração fixa um commit verificável do backend; atualize a referência junto das mudanças de contrato e valide novamente.
 
 ```bash
 npm ci

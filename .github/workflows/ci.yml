@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: pethersonzada/rm-control-backend
-          ref: 838ea677bf019f32db0d54c61a0a4aa5e1b7c564
+          ref: bc572f3d32462ce82b065b17618b69fa344bfb73
           path: integration-backend
           persist-credentials: false
       - name: Prepare isolated paths
@@ -92,4 +92,24 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8001/ready
-          npx playwright test -c playwright.integration.config.ts
+          if ! npx playwright test -c playwright.integration.config.ts; then
+            echo 'Logs da API local de QA (identidades e dados sintéticos):'
+            cat "$RUNNER_TEMP/rm-integration.log"
+            exit 1
+          fi
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit all dependencies
+        if: always()
+        run: npm audit --audit-level=high
