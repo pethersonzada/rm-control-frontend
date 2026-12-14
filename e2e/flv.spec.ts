@@ -72,7 +72,12 @@ test("acessa o conversor por URL direta e preserva a rota da demo offline", asyn
   await expect(page.getByRole("heading", {name: "Conversor FLV"})).toBeVisible();
   await page.goto("/demo" + route);
   await expect(page.getByRole("heading", {name: "Conversor FLV"})).toBeVisible();
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration(location.href);
+    return Boolean(registration?.active) && new URL(registration!.scope).pathname.replace(/\/$/, "") === "/demo";
+  })).toBe(true);
+  await page.reload();
+  await expect(page.getByRole("heading", {name: "Conversor FLV"})).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await context.setOffline(true);
   try {

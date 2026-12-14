@@ -62,8 +62,14 @@ function csvInput(text: string): Input | undefined {
     if (!text.includes(delimiter)) continue;
     let rows: string[][];
     try { rows = tabularText(text, delimiter); } catch { continue; }
-    const recognized = rows.some(row => (row.length === 6 && /^\d+\s+\S/.test(row[1].trim())) ||
-      (row.length === 11 && /^\d+\s*-\s*\S/.test(row[0].trim())));
+    const recognized = rows.some(row => {
+      // The amount field anchors the six-column format, avoiding false positives
+      // when plain text contains unquoted Brazilian decimal commas.
+      const modern = row.length === 6 && /^\d+\s+\S/.test(row[1].trim()) && /^Nota\s*[+-]?\d/i.test(row[3].trim());
+      const legacy = row.length === 11 && /^\d+\s*-\s*\S/.test(row[0].trim()) &&
+        (row[5].trim() === "Qtd." || row[6].trim() === "Validade");
+      return modern || legacy;
+    });
     if (recognized) return { format: "CSV", rows };
   }
 }

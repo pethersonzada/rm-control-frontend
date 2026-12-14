@@ -38,6 +38,8 @@ describe("Conversor FLV", () => {
 
   it("recusa CSV sem estrutura FLV reconhecível", () => {
     expect(() => fromCsv("nome,valor\nTeste,12")).toThrow("CSV FLV não reconhecido.");
+    expect(() => fromCsv(newRows.map(row => row.join(" | ")).join("\n"))).toThrow("CSV FLV não reconhecido.");
+    expect(() => fromCsv(newRows.map(row => row.join("  ")).join("\n"))).toThrow("CSV FLV não reconhecido.");
   });
 
   it("reproduz exatamente o modelo antigo em TSV e Markdown", () => {
