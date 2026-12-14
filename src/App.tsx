@@ -25,11 +25,15 @@ const Suppliers = lazy(() => import("./pages/Suppliers"));
 const Catalog = lazy(() => import("./pages/Catalog"));
 const NewTicket = lazy(() => import("./pages/Tickets"));
 
+const FlvConverter = lazy(() => import("./features/flv/Converter"));
+const flvPath = "/ferramentas/conversor-flv";
+
 const Daily = lazy(() => import("./pages/Daily"));
 function NavigationIcon({path}:{path:string}) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
     {path==="/chamados"?<><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></>:
       path==="/chamados/novo"?<><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M8 14h8M12 11v6"/></>:
+      path===flvPath?<><path d="M4 8h15l-4-4M20 16H5l4 4"/></>:
       path==="/planilha"?<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></>:
       <><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/></>}
   </svg>;
@@ -39,6 +43,7 @@ const pages = [
   ["/chamados", "Operação / Chamados"],
   ["/chamados/novo", "Divergências"],
   ["/planilha", "Planilha institucional"],
+  [flvPath, "Conversor FLV"],
   ["/gestao", "Configurações / Modelos"],
 ];
 
@@ -120,7 +125,7 @@ function Workspace({
           </div>
           <button ref={menuButton} className="nav-toggle" aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(open => !open)}>Menu</button>
           <nav id="workspace-navigation" data-open={menuOpen} aria-label="Navegação principal">
-            {pages.filter(([path])=>path!=="/chamados/novo" || canImport).map(([path,label])=>{
+            {pages.filter(([path])=>!["/chamados/novo", flvPath].includes(path) || canImport).map(([path,label])=>{
               const active=path==="/chamados" ? ["/","/chamados","/importar","/recebimento","/fornecedores","/indicadores","/inventarios"].includes(pathname)
                 : path==="/gestao" ? ["/gestao","/usuarios","/lojas","/catalogo","/configuracoes"].includes(pathname) : pathname===path;
               return <Link key={path} to={path} className={"nav-link"+(active?" active":"")} aria-current={active?"page":undefined} onClick={()=>setMenuOpen(false)}><NavigationIcon path={path}/><span>{label}</span></Link>;
@@ -185,6 +190,7 @@ function Workspace({
             <Route path="/indicadores" element={<Dashboard key={store} store={store} />} />
             <Route path="/planilha" element={<><div className="page-heading"><h1>Planilha institucional</h1></div>{canImport && !demo ? <><InstitutionalTriage storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/><InstitutionalWorkbook storeNames={Object.fromEntries((stores.data??[]).map(s=>[s.code,s.name]))}/></> : <p className="empty">{demo?"A consolidação institucional está disponível no ambiente operacional.":"Seu perfil possui acesso de consulta."}</p>}<Link to="/chamados">Consultar chamados</Link></>}/>
             <Route path="/gestao" element={<><h1>Configurações / Modelos</h1><section className="panel stack settings-index" aria-label="Administração"><h2>Organização</h2>{canAdmin&&<Link to="/usuarios">Usuários</Link>}{canManageStores&&<><Link to="/lojas">Lojas</Link><Link to="/catalogo">Catálogo</Link><Link to="/configuracoes">Configurações</Link></>}<h2>Modelos institucionais</h2><p className="muted">Selecione o arquivo oficial na emissão. O modelo original permanece intacto.</p><Link to="/planilha">Planilha institucional</Link>{canImport&&<Link to="/chamados/novo">Documento de divergências</Link>}</section></>}/>
+            <Route path={flvPath} element={canImport ? <Suspense fallback={<p role="status">Carregando conversor…</p>}><FlvConverter /></Suspense> : <Navigate to="/chamados" replace />} />
             <Route path="/chamados" element={<Records key={pathname + search} />} />
             <Route path="/chamados/novo" element={canImport ? <Suspense fallback={<p role="status">Carregando formulário…</p>}><NewTicket /></Suspense> : <Navigate to="/chamados" replace />} />
             <Route path="/configuracoes" element={canManageStores ? <Suspense fallback={<p role="status">Carregando configurações…</p>}><Settings /></Suspense> : <Navigate to="/" replace />} />
