@@ -47,7 +47,7 @@ export default function InstitutionalModels(){
   }
   return <div className="stack"><h1>Versões de modelos e emissões</h1>
     <p className="muted">Cadastre apenas XLSX institucionais autorizados. O arquivo original e o mapa de células ficam vinculados a uma versão imutável.</p>
-    <label>Loja<select value={store} disabled={busy} onChange={e=>{setStore(e.target.value);select(null);setFile(null);}}>
+    <label>Loja<select aria-label="Loja" value={store} disabled={busy} onChange={e=>{setStore(e.target.value);select(null);setFile(null);}}>
       {identity?.stores.map(code=><option key={code} value={code}>{stores.data?.find(item=>item.code===code)?.name??code}</option>)}</select></label>
     {identity?.role==="admin"&&<form className="panel stack" onSubmit={e=>{e.preventDefault();void run(async()=>{
       if(!file||!store||!label.trim()||!split(ranges).length)throw new Error("Preencha o cadastro.");
@@ -56,7 +56,7 @@ export default function InstitutionalModels(){
       await client.invalidateQueries({queryKey:["registered-templates",store]});select(saved.id);setNotice("Versão "+saved.version+" registrada.");
     });}}>
       <h2>Registrar modelo</h2><fieldset className="filter-grid" disabled={busy}>
-      <label>Tipo<select value={kind} onChange={e=>setKind(e.target.value as TemplateKind)}>{Object.entries(kinds).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select></label>
+      <label>Tipo<select aria-label="Tipo" value={kind} onChange={e=>setKind(e.target.value as TemplateKind)}>{Object.entries(kinds).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select></label>
       <label>Nome do modelo<input required maxLength={120} value={label} onChange={e=>setLabel(e.target.value)}/></label>
       <label>Arquivo XLSX<input required type="file" accept=".xlsx" onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
       <label>Intervalos autorizados<textarea required maxLength={6000} value={ranges} onChange={e=>setRanges(e.target.value)} placeholder="E5 H5 E6 ou intervalos explícitos"/></label></fieldset>
@@ -64,7 +64,7 @@ export default function InstitutionalModels(){
       <button className="primary" disabled={busy||!store||!file}>Registrar versão</button>
     </form>}
     <QueryState loading={list.isFetching} error={list.error} retry={()=>void list.refetch()}/>
-    <label>Versão registrada<select disabled={busy} value={selected??""} onChange={e=>select(e.target.value?Number(e.target.value):null)}>
+    <label>Versão registrada<select aria-label="Versão registrada" disabled={busy} value={selected??""} onChange={e=>select(e.target.value?Number(e.target.value):null)}>
       <option value="">Selecione</option>{list.data?.map(item=><option key={item.id} value={item.id}>{kinds[item.kind]} · {item.label} · v{item.version}</option>)}</select></label>
     {model&&<section className="panel stack"><h2>{model.label} · v{model.version}</h2>
       <p>SHA-256: <code style={{overflowWrap:"anywhere"}}>{model.sha256}</code></p>

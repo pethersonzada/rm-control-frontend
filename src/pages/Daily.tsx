@@ -66,7 +66,7 @@ export default function Daily(){
       <label>Data do recebimento<input name="receipt_day" type="date" required defaultValue={current?.day??day}/></label>
       <label>Fornecedor<input name="supplier" required maxLength={200} defaultValue={current?.supplier}/></label>
       <label>Ordem<input name="sequence" type="number" min="1" max="100000" required defaultValue={current?.sequence}/></label>
-      <label>Situação<select name="status" defaultValue={current?.status}>{Object.entries(receiptLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Situação<select aria-label="Situação" name="status" defaultValue={current?.status}>{Object.entries(receiptLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       {optional.map(([field,label,type])=><label key={field}>{label}<input name={field} type={type} maxLength={field==="notes"?1000:field==="reason"||field==="delay_reason"?500:field==="ticket"?40:200} defaultValue={current?.[field]??""}/></label>)}</fieldset>
       <div className="actions"><button className="primary" disabled={busy}>Salvar recebimento</button><button type="button" disabled={busy} onClick={()=>{setEditor(null);setError("");}}>Cancelar edição</button></div>
     </form>}
