@@ -73,7 +73,14 @@ export async function validateWorkbookArchive(data:ArrayBuffer){
     const inspect=name===sheets[0]||name.endsWith(".rels")||name==="xl/workbook.xml";
     const chunks:Uint8Array[]=[];let actual=0;
     await new Promise<void>((resolve,reject)=>{
-      const stream=part.internalStream("uint8array");
+      // JSZip documents internalStream but its bundled JSZipObject declaration omits it.
+      type ChunkStream={
+        on(event:"data",callback:(chunk:Uint8Array)=>void):ChunkStream;
+        on(event:"error",callback:(error:Error)=>void):ChunkStream;
+        on(event:"end",callback:()=>void):ChunkStream;
+        pause():void;resume():void;
+      };
+      const stream=(part as unknown as {internalStream(type:"uint8array"):ChunkStream}).internalStream("uint8array");
       stream.on("data",(chunk:Uint8Array)=>{
         actual+=chunk.length;
         if(actual>length||actual>PART){stream.pause();reject(invalid());return;}
