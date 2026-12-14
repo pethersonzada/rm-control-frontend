@@ -28,7 +28,7 @@ export function fromHtml(html: string): Input | undefined {
   return { format: "Tabela HTML", rows: rows.map(row => Array.from(row, cell => cell ?? "")) };
 }
 
-function tabularText(text: string) {
+function tabularText(text: string, delimiter = "\t") {
   const rows: string[][] = [[]];
   let field = "";
   let quoted = false;
@@ -42,7 +42,7 @@ function tabularText(text: string) {
       if (quoted && text[i + 1] === '"') { field += char; i++; }
       else if (quoted || !field) quoted = !quoted;
       else field += char;
-    } else if (!quoted && char === "\t") {
+    } else if (!quoted && char === delimiter) {
       endField();
     } else if (!quoted && char === "\n") {
       endField();
@@ -51,8 +51,28 @@ function tabularText(text: string) {
       field += char;
     }
   }
+  if (quoted && delimiter !== "\t") throw new Error("CSV com aspas não fechadas.");
   endField();
   return rows;
+}
+
+function csvInput(text: string): Input | undefined {
+  // Require a recognizable FLV product row, not merely commas in decimal values.
+  for (const delimiter of [";", ","]) {
+    if (!text.includes(delimiter)) continue;
+    let rows: string[][];
+    try { rows = tabularText(text, delimiter); } catch { continue; }
+    const recognized = rows.some(row => (row.length === 6 && /^\d+\s+\S/.test(row[1].trim())) ||
+      (row.length === 11 && /^\d+\s*-\s*\S/.test(row[0].trim())));
+    if (recognized) return { format: "CSV", rows };
+  }
+}
+
+export function fromCsv(text: string): Input {
+  const normalized = text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
+  const parsed = csvInput(normalized);
+  if (!parsed) throw new Error("CSV FLV não reconhecido.");
+  return parsed;
 }
 
 export function fromText(text: string): Input {
@@ -62,6 +82,8 @@ export function fromText(text: string): Input {
     if (html) return html;
   }
   if (normalized.includes("\t")) return { format: "Tabulado (TSV)", rows: tabularText(normalized) };
+  const csv = csvInput(normalized);
+  if (csv) return csv;
   if (normalized.includes("|")) {
     const lines = normalized.split("\n").map(line => line.trim());
     const wrapped = lines.find(Boolean)?.startsWith("|");

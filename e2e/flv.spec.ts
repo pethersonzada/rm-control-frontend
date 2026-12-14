@@ -56,3 +56,29 @@ test("converte FLV pelo menu, revisa exclusões e baixa o TSV", async ({ page, i
   await expect(area).toHaveValue("");
   await expect(tsv).toHaveCount(0);
 });
+
+test("acessa o conversor por URL direta e preserva a rota da demo offline", async ({page, context}) => {
+  const { readFile } = await import("node:fs/promises");
+  const route = "/ferramentas/conversor-flv";
+  for (const path of ["vercel.json", "homologacao/vercel.json"]) {
+    const config = JSON.parse(await readFile(path, "utf8"));
+    for (const source of [route, "/demo" + route]) {
+      expect(config.rewrites).toContainEqual({source, destination: "/index.html"});
+    }
+  }
+  await page.goto(route);
+  await expect(page.getByRole("heading", {name: "Conversor FLV"})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", {name: "Conversor FLV"})).toBeVisible();
+  await page.goto("/demo" + route);
+  await expect(page.getByRole("heading", {name: "Conversor FLV"})).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await expect(page.getByRole("heading", {name: "Conversor FLV"})).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});

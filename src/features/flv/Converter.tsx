@@ -3,7 +3,7 @@ import type { ClipboardEvent, FormEvent } from "react";
 import { parseRows } from "./parse";
 import { exportable, validate } from "./validate";
 import type { Conversion, Layout, Product, Status } from "./model";
-import { fromHtml, fromText, fromWorkbook } from "./input";
+import { fromCsv, fromHtml, fromText, fromWorkbook } from "./input";
 import type { Input } from "./input";
 import { copyRows, download, legacyRows, safeText, toTsv, workbookBytes } from "./export";
 import "./converter.css";
@@ -100,7 +100,8 @@ export default function Converter() {
     setBusy(true);
     try {
       if (file.size > 5_000_000) throw new Error("Selecione um arquivo de até 5 MB.");
-      const parsed = /\.xlsx$/i.test(file.name) ? await fromWorkbook(file) : fromText(await file.text());
+      const parsed = /\.xlsx$/i.test(file.name) ? await fromWorkbook(file) :
+        /\.csv$/i.test(file.name) ? fromCsv(await file.text()) : fromText(await file.text());
       if (generation.current === id) setInput(parsed);
     } catch (failure) {
       if (generation.current === id) setError(failure instanceof Error && failure.message.startsWith("Use uma planilha") ?
@@ -157,8 +158,8 @@ export default function Converter() {
       <label htmlFor="flv-source">Dados da conferência</label>
       <textarea id="flv-source" ref={area} rows={7} value={text} onPaste={handlePaste}
         onChange={event => receive(event.target.value)} placeholder="Cole a tabela de conferência do FLV aqui" />
-      <label>Arquivo Excel ou TSV
-        <input ref={fileInput} type="file" accept=".xlsx,.tsv,.txt" onChange={event => {
+      <label>Arquivo Excel, CSV ou TSV
+        <input ref={fileInput} type="file" accept=".xlsx,.csv,.tsv,.txt" onChange={event => {
           const file = event.target.files?.[0];
           if (file) void readFile(file);
         }} />

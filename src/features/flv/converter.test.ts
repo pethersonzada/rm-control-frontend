@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Workbook } from "exceljs";
-import { fromHtml, fromText, fromWorkbook } from "./input";
+import { fromCsv, fromHtml, fromText, fromWorkbook } from "./input";
 import { decimal, parseRows } from "./parse";
 import { validate } from "./validate";
 import { legacyRows, toHtml, toTsv, workbookBytes } from "./export";
@@ -25,6 +25,19 @@ describe("Conversor FLV", () => {
     const input = fromText(text);
     expect(input.format).toBe(format);
     expect(legacyRows(parseRows(input.rows).products, "compact")).toEqual(oldRows);
+  });
+
+  it.each([",", ";"])("lê CSV com separador %s e preserva decimais e aspas", delimiter => {
+    const encode = (rows: string[][]) => rows.map(row => row.map(cell => `"${cell.replaceAll('"', '""')}"`).join(delimiter)).join("\r\n");
+    const csv = "\ufeff" + encode(newRows);
+    expect(fromCsv(csv)).toEqual({format: "CSV", rows: newRows});
+    expect(fromText(csv).format).toBe("CSV");
+    expect(legacyRows(parseRows(fromCsv(csv).rows).products, "compact")).toEqual(oldRows);
+    expect(legacyRows(parseRows(fromCsv(encode(oldRows)).rows).products, "compact")).toEqual(oldRows);
+  });
+
+  it("recusa CSV sem estrutura FLV reconhecível", () => {
+    expect(() => fromCsv("nome,valor\nTeste,12")).toThrow("CSV FLV não reconhecido.");
   });
 
   it("reproduz exatamente o modelo antigo em TSV e Markdown", () => {

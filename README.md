@@ -96,7 +96,7 @@ Em Importar, o print pode produzir candidatos de decisão por cor. Selecione a o
 
 ## Conversor FLV
 
-No menu do RM Control, abra **Conversor FLV**. Cole a tabela da conferência com Ctrl+V ou selecione um XLSX ou TSV de uma aba. Clique em **Converter**, abra os produtos na prévia para revisar os campos e confira a aba **Formato antigo**. Produtos pendentes e registros inválidos aparecem na lista de exclusões. Revise os avisos e confirme a exportação parcial quando houver exclusões.
+No menu do RM Control, abra **Conversor FLV**. Cole a tabela da conferência com Ctrl+V ou selecione um XLSX de uma aba, CSV ou TSV. Clique em **Converter**, abra os produtos na prévia para revisar os campos e confira a aba **Formato antigo**. Produtos pendentes e registros inválidos aparecem na lista de exclusões. Revise os avisos e confirme a exportação parcial quando houver exclusões.
 
 A conversão nova usa 11 colunas, com validade em B a E na segunda linha. Para reproduzir o layout com validade em F a I, escolha essa opção antes de exportar. Esse layout também é identificado automaticamente na leitura de planilhas antigas. Na leitura de um XLSX antigo com mais de um registro de validade por produto, o conversor preserva as linhas adicionais em F a I. A cópia e o TSV usam células tabuladas. O Excel e a cópia HTML podem representar as mesclagens.
 
