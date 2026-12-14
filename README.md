@@ -109,3 +109,7 @@ A fila operacional aceita períodos, filtros por fornecedor e conferente, progra
 ### RC1: limites de arquivos FLV
 
 O navegador valida o diretório ZIP e o tamanho real das partes antes de carregar o ExcelJS. Recusa caminhos anômalos, macros, vínculos externos, compactação excessiva e coordenadas fora de 11 colunas e 10 mil linhas. Limites provisórios: 5 MB comprimidos, 24 MB descompactados, 8 MB por parte. TSV normaliza tabulações/quebras internas para evitar criação de células não previstas. O aplicativo legado ainda requer homologação manual.
+
+## RC1
+
+A CI de integração usa o backend 06a8504ed5f7ba04bd0f9afead3776f96758b3f7. Consulte [matriz de aceite](docs/rc1-aceite.md), [riscos de segurança](docs/rc1-seguranca.md) e [reconciliação das PRs](docs/rc1-reconciliacao.md). O relatório de inventário XLSX separa as divergências e os chamados vinculados em abas distintas, sem inferir compensação financeira. Valores desconhecidos ficam em branco. A publicação depende de autorização e homologação operacional.

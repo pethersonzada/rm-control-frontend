@@ -44,3 +44,7 @@
 - Pré-validação ZIP e limites de planilha FLV antes do ExcelJS.
 - Proteção contra novas células introduzidas por controles de texto e mensagens de erro na conversão.
 - Validação de período e justificativa de reabertura de recebimentos.
+
+- Limpeza global de filtros e cancelamento de exportação de chamados.
+- Relatório de inventário XLSX sem arredondamento ou compensação implícita.
+- Integração fixada no backend candidato, com testes adicionais de rotas, recebimentos e escopo.

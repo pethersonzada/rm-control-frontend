@@ -85,6 +85,12 @@ export function Records() {
     [from && "De " + from, () => setFrom("")], [to && "Até " + to, () => setTo("")],
     [includeTests ? "Inclui chamados de teste" : "", () => setIncludeTests(false)],
   ];
+  const hasFilters = Boolean(queue || search || status || store || reason || from || to || includeTests || !ascending || dateField !== "included");
+  function clearFilters() {
+    setSearch("");setStatus("");setStore("");setReason("");setFrom("");setTo("");
+    setDateField("included");setIncludeTests(false);setAscending(true);setCursors([0]);
+    setParams({}, {replace:true});
+  }
   async function exportCsv() {
     if(exporting||searchPending||invalidDates)return;
     setError("");setNotice("");
@@ -206,6 +212,7 @@ export function Records() {
         {advancedFilters.some(([label]) => label) && <ul className="active-filters" aria-label="Filtros avançados ativos">
           {advancedFilters.map(([label,remove], index) => label && <li key={index}><button aria-label={"Remover filtro " + label} onClick={() => { remove(); setCursors([0]); }}>{label} ×</button></li>)}
         </ul>}
+        {hasFilters && <div className="actions"><button type="button" onClick={clearFilters}>Limpar filtros</button></div>}
         <details className="additional-filters"><summary>Mais filtros</summary><div className="filter-grid">
           <label>
             Motivo
@@ -286,6 +293,7 @@ export function Records() {
           >
             {exporting ? "Exportando…" : "Exportar CSV"}
           </button>
+          {exporting && <button type="button" onClick={()=>exportController?.abort()}>Cancelar exportação</button>}
         </div>
         <details><summary>Copiar produtos desta página para a consolidação</summary>
           <label>Colunas de destino<select value={copyBlock} onChange={e => setCopyBlock(e.target.value as keyof typeof consolidationBlocks)}>
@@ -323,7 +331,7 @@ export function Records() {
               onNativeEdit={remote && identity?.role !== "viewer" ? setEditing : undefined}
               onStatus={remote && identity?.role !== "viewer" ? saveStatus : undefined}
             />
-            {!data.length && <div className="actions empty-actions">{advancedFilters.some(([label])=>Boolean(label))||queue?<button onClick={()=>{setSearch("");setStatus("");setStore("");setReason("");setFrom("");setTo("");setIncludeTests(false);setCursors([0]);setParams({});}}>Limpar filtros</button>:identity?.role!=="viewer"?<Link to="/chamados/novo">Criar chamado</Link>:null}</div>}
+            {!data.length && !hasFilters && identity?.role!=="viewer" && <div className="actions empty-actions"><Link to="/chamados/novo">Criar chamado</Link></div>}
             <div className="actions">
               <button
                 disabled={cursors.length === 1}

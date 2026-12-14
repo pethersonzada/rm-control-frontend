@@ -95,6 +95,9 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     const receiptDate=await operator.getByLabel("Data da fila / final").inputValue();
     const delivery=await request.get(api+"/receipts?store=7&day="+receiptDate,{headers:{Authorization:"Bearer "+tokens.operator}});
     const deliveryId=(await delivery.json()).records[0].id;
+    const receiptReport=await request.get(api+"/receipts/gerencial.xlsx?store=7&day="+receiptDate,{headers:{Authorization:"Bearer "+tokens.operator}});
+    expect(receiptReport.status()).toBe(200);
+    expect((await receiptReport.body()).subarray(0,4).toString("hex")).toBe("504b0304");
     console.log("QA: isolamento de segunda loja");
     const secondContext=await browser.newContext();
     try {
@@ -153,6 +156,8 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     await operator.reload();
     await operator.getByLabel("Versão registrada").selectOption({label:"Divergência · Divergência QA · v1"});
     await expect(operator.getByRole("button",{name:/Baixar documento \d+/})).toBeVisible();
+    const secondHeaders={Authorization:"Bearer "+tokens.operator2};
+    expect((await request.get(api+"/templates?store=7",{headers:secondHeaders})).status()).toBe(403);
     console.log("QA: importação histórica");
     await openWorkspace(operator,"Importar planilha");
     await operator.getByLabel("Origem dos dados").selectOption("workbook");
@@ -186,5 +191,26 @@ test("navegador, assinatura RS256, API e PostgreSQL: aprovação, chamado, forne
     expect((await history.json()).events[0].action).toBe("ticket.create");
     const suppliers = await request.get(api+"/supplier-checks?store=19",{headers:scopeHeaders});
     expect((await suppliers.json()).records[0].supplier_name).toBe("Fornecedor integração");
+    const movedReceipts=await request.get(api+"/receipts?store=19&day="+receiptDate,{headers:scopeHeaders});
+    expect((await movedReceipts.json()).records[0].id).toBe(deliveryId);
+    await operator.goto("/inventarios");
+    await operator.getByLabel("Loja",{exact:true}).selectOption("19");
+    await operator.getByLabel("PLU, quantidade, valor e embalagem opcionais").fill("000123;2;;CX-12");
+    await operator.getByRole("button",{name:"Cruzar chamados pendentes"}).click();
+    await expect(operator.getByRole("heading",{name:"Resultado da conferência"})).toBeVisible();
+    await expect(operator.getByRole("cell",{name:"000123",exact:true})).toBeVisible();
+    const inventoryDownload=operator.waitForEvent("download");
+    await operator.getByRole("button",{name:"Exportar conferência XLSX"}).click();
+    expect((await readFile((await(await inventoryDownload).path())!)).subarray(0,4).toString("hex")).toBe("504b0304");
+    for (const [route,title] of [["/indicadores","Hoje"],["/recebimento","Recebimento diário"],["/fornecedores","Fornecedores conferidos"],["/planilha","Planilha institucional"],["/importar","Importar chamados"],["/chamados/novo","Novo chamado"],["/modelos","Versões de modelos e emissões"],["/inventarios","Inventários"]]) {
+      await operator.goto(route);await expect(operator.getByRole("heading",{name:title,exact:true})).toBeVisible();
+      await operator.reload();await expect(operator.getByRole("heading",{name:title,exact:true})).toBeVisible();
+    }
+    for (const [route,title] of [["/gestao","Configurações / Modelos"],["/usuarios","Usuários"],["/lojas","Lojas"],["/catalogo","Catálogo de produtos"],["/configuracoes","Configurações operacionais"]]) {
+      await page.goto(route);await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
+      await page.reload();await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
+    }
+    expect((await request.put(api+"/admin/users",{headers:{Authorization:"Bearer "+tokens.owner},data:{uid:"qa-operator2",role:"importer",stores:["2"],active:false}})).status()).toBe(200);
+    expect((await request.get(api+"/me",{headers:secondHeaders})).status()).toBe(403);
   }finally{await operatorContext.close();}
 });
