@@ -175,7 +175,7 @@ export function ImportPage() {
           ...previous,
           records: previous.records.map((item) =>
             item.code === record.code && item.destination === record.destination
-              ? record
+              ? { ...record, expected_snapshot: item.expected_snapshot }
               : item,
           ),
         },
