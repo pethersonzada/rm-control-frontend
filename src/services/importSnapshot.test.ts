@@ -30,3 +30,12 @@ it("preserva snapshot original após edição e mantém outros campos editados",
   expect(hasValidImportSnapshots([merged])).toBe(true);
   expect(original.status).toBe("AGU. ANALISE");
 });
+
+
+it("impede que a edição altere a identidade associada ao snapshot", () => {
+  const original = { ...record("absent"), destination: "LOJA-1", reason: "Inicial" };
+  const edited = { ...original, code: "999999", destination: "LOJA-2", reason: "Corrigido", expected_snapshot: "b".repeat(64) };
+  const merged = preservePreviewSnapshot(original, edited);
+  expect(merged).toMatchObject({ code: "000123", destination: "LOJA-1", expected_snapshot: "absent", reason: "Corrigido" });
+  expect(original).toMatchObject({ code: "000123", destination: "LOJA-1", reason: "Inicial" });
+});

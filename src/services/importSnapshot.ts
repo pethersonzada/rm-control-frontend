@@ -8,7 +8,12 @@ export function hasValidImportSnapshots(records: Occurrence[]): boolean {
   });
 }
 
-/** Keep the preview's concurrency token even if an editor returns a partial record. */
+/** Preserve the preview identity and version: edits must never retarget a ticket. */
 export function preservePreviewSnapshot(original: Occurrence, edited: Occurrence): Occurrence {
-  return { ...edited, expected_snapshot: original.expected_snapshot };
+  return {
+    ...edited,
+    code: original.code,
+    destination: original.destination,
+    expected_snapshot: original.expected_snapshot,
+  };
 }
