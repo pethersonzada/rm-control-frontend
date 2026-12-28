@@ -112,4 +112,4 @@ O navegador valida o diretório ZIP e o tamanho real das partes antes de carrega
 
 ## RC1
 
-A CI de integração usa o backend 5ed9e7d187e670b312822d59e3be72095a1b314e. Consulte [matriz de aceite](docs/rc1-aceite.md), [riscos de segurança](docs/rc1-seguranca.md) e [reconciliação das PRs](docs/rc1-reconciliacao.md). O relatório de inventário XLSX separa as divergências e os chamados vinculados em abas distintas, sem inferir compensação financeira. Valores desconhecidos ficam em branco. A publicação depende de autorização e homologação operacional.
+A CI de integração usa o backend a378acf56099c2a9e9f182348f251446084d9b05. Consulte [matriz de aceite](docs/rc1-aceite.md), [riscos de segurança](docs/rc1-seguranca.md) e [reconciliação das PRs](docs/rc1-reconciliacao.md). O relatório de inventário XLSX separa as divergências e os chamados vinculados em abas distintas, sem inferir compensação financeira. Valores desconhecidos ficam em branco. A publicação depende de autorização e homologação operacional.
