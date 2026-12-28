@@ -163,6 +163,10 @@ export function ImportPage() {
         }
       }
     } catch (caught) {
+      if (caught instanceof ApiError && ([400, 401, 403, 413, 422, 429].includes(caught.status) ||
+          (caught.status === 409 && caught.message.includes("depois da prévia")))) {
+        sent.current = false;
+      }
       if (controller.signal.aborted) setNotice("Prévia cancelada.");
       else setError((caught as Error).message);
     } finally {
