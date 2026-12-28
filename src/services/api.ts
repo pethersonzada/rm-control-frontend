@@ -377,12 +377,17 @@ export function api(
       if (mapping && Object.keys(mapping).length) data.append("mapping", JSON.stringify(mapping));
       return preview("/imports/workbook", data, signal);
     },
-    confirm: (records: Occurrence[], key: string) =>
-      request<{ saved: number }>("/imports/confirm", {
+    confirm: (records: Occurrence[], key: string) => {
+      if (records.some((record) => !("expected_snapshot" in record) ||
+          !/^(absent|[a-f0-9]{64})$/.test(String(record.expected_snapshot ?? "")))) {
+        return Promise.reject(new Error("Prévia sem versão válida. Analise novamente antes de confirmar."));
+      }
+      return request<{ saved: number }>("/imports/confirm", {
         method: "POST",
         body: JSON.stringify(records),
         headers: { "Idempotency-Key": key },
-      }),
+      });
+    },
     history: (record: Occurrence, cursor: number, signal?: AbortSignal) => request<HistoryPage>(`/occurrences/${encodeURIComponent(record.code)}/history?store=${encodeURIComponent(record.destination)}&cursor=${cursor}`, {signal}),
     status: (record: Occurrence, status: string) =>
       request<Occurrence>(
