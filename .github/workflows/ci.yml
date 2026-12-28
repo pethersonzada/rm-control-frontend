@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: pethersonzada/rm-control-backend
-          ref: 06a8504ed5f7ba04bd0f9afead3776f96758b3f7
+          ref: 163896e7ae5589931e3f5f5a0bc81945b4e7f22c
           path: integration-backend
           persist-credentials: false
       - name: Prepare isolated paths

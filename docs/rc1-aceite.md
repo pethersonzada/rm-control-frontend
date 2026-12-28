@@ -1,6 +1,6 @@
 # RC1: matriz de verificação
 
-Backend vinculado à CI do frontend: 06a8504ed5f7ba04bd0f9afead3776f96758b3f7. A SHA da própria revisão frontend é a SHA do run associado à PR #41; conferir resultado do run antes de liberar. Testes usam PostgreSQL descartável, identidades sintéticas e fixtures sem dados corporativos.
+Backend vinculado à CI do frontend: 163896e7ae5589931e3f5f5a0bc81945b4e7f22c. A SHA da própria revisão frontend é a SHA do run associado à PR #41; conferir resultado do run antes de liberar. Testes usam PostgreSQL descartável, identidades sintéticas e fixtures sem dados corporativos.
 
 - /, /chamados: busca, filtros, histórico, exportação, teclado, limpeza de filtros.
 - /indicadores: painel Hoje, indicadores e filas.
@@ -18,3 +18,5 @@ Backend vinculado à CI do frontend: 06a8504ed5f7ba04bd0f9afead3776f96758b3f7. A
 A cobertura de navegação não prova todos os botões, estados de erro e combinações de perfil. Conferir critérios funcionais e regras de negócio do proprietário. PDF permanece bloqueado até modelo real aprovado.
 
 Runbook de backup, migração, publicação e rollback: https://github.com/pethersonzada/rm-control-backend/blob/integracao/fase-2/docs/rc1-publicacao.md
+
+Em 28/12/2026, o backend passou a sinalizar CVE-2026-137940 (Pillow 13.0.0) na auditoria. A CI do frontend verifica integração funcional, mas a aprovação de release depende também da auditoria backend sem exceções. Acompanhar issue backend #31.
