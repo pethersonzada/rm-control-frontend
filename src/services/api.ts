@@ -1,3 +1,4 @@
+import { hasValidImportSnapshots } from "./importSnapshot";
 import type {
   Receipt, ReceiptInput, ReceiptFilters, ReceiptCounts, ReceiptHistory, Filters,
   TemplateKind, RegisteredTemplate, TemplateSelection, TemplatePreview, IssuedDocument,
@@ -378,8 +379,7 @@ export function api(
       return preview("/imports/workbook", data, signal);
     },
     confirm: (records: Occurrence[], key: string) => {
-      if (records.some((record) => !("expected_snapshot" in record) ||
-          !/^(absent|[a-f0-9]{64})$/.test(String(record.expected_snapshot ?? "")))) {
+      if (!hasValidImportSnapshots(records)) {
         return Promise.reject(new Error("Prévia sem versão válida. Analise novamente antes de confirmar."));
       }
       return request<{ saved: number }>("/imports/confirm", {
