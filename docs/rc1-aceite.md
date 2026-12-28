@@ -1,6 +1,6 @@
 # RC1: matriz de verificação
 
-Backend vinculado à CI do frontend: 595f7eb1bb9d54b8cbfcec5775abdb64ee15fe00. A SHA da própria revisão frontend é a SHA do run associado à PR #41; conferir resultado do run antes de liberar. Testes usam PostgreSQL descartável, identidades sintéticas e fixtures sem dados corporativos.
+Backend vinculado à CI do frontend: 5ed9e7d187e670b312822d59e3be72095a1b314e. A SHA da própria revisão frontend é a SHA do run associado à PR #41; conferir resultado do run antes de liberar. Testes usam PostgreSQL descartável, identidades sintéticas e fixtures sem dados corporativos.
 
 - /, /chamados: busca, filtros, histórico, exportação, teclado, limpeza de filtros.
 - /indicadores: painel Hoje, indicadores e filas.
