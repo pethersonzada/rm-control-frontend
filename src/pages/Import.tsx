@@ -1,3 +1,4 @@
+import { preservePreviewSnapshot } from "../services/importSnapshot";
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -175,7 +176,7 @@ export function ImportPage() {
           ...previous,
           records: previous.records.map((item) =>
             item.code === record.code && item.destination === record.destination
-              ? { ...record, expected_snapshot: item.expected_snapshot }
+              ? preservePreviewSnapshot(item, record)
               : item,
           ),
         },

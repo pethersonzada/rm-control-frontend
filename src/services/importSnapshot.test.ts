@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Occurrence } from "../domain/types";
-import { hasValidImportSnapshots } from "./importSnapshot";
+import { hasValidImportSnapshots, preservePreviewSnapshot } from "./importSnapshot";
 
 const record = (expected_snapshot?: unknown) =>
   ({ code: "000123", expected_snapshot } as unknown as Occurrence);
@@ -19,4 +19,14 @@ it("recusa lote vazio, versão ausente, nula ou malformada", () => {
 
 it("bloqueia todo o lote se um registro não tiver versão", () => {
   expect(hasValidImportSnapshots([record("absent"), record(undefined)])).toBe(false);
+});
+
+it("preserva snapshot original após edição e mantém outros campos editados", () => {
+  const original = { ...record("a".repeat(64)), status: "AGU. ANALISE" };
+  const edited = { ...record(undefined), status: "APROVADO" };
+  const merged = preservePreviewSnapshot(original, edited);
+  expect(merged.expected_snapshot).toBe("a".repeat(64));
+  expect(merged.status).toBe("APROVADO");
+  expect(hasValidImportSnapshots([merged])).toBe(true);
+  expect(original.status).toBe("AGU. ANALISE");
 });

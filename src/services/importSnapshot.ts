@@ -7,3 +7,8 @@ export function hasValidImportSnapshots(records: Occurrence[]): boolean {
     return typeof snapshot === "string" && /^(absent|[a-f0-9]{64})$/.test(snapshot);
   });
 }
+
+/** Keep the preview's concurrency token even if an editor returns a partial record. */
+export function preservePreviewSnapshot(original: Occurrence, edited: Occurrence): Occurrence {
+  return { ...edited, expected_snapshot: original.expected_snapshot };
+}
