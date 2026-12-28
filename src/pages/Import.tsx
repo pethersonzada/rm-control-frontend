@@ -1,4 +1,4 @@
-import { preservePreviewSnapshot } from "../services/importSnapshot";
+import { hasValidImportSnapshots, preservePreviewSnapshot } from "../services/importSnapshot";
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -149,6 +149,10 @@ export function ImportPage() {
         sent.current = false;
         setPreview(result);
         if (source === "text" && autoApply && result.auto_safe === true && !result.blocked && !result.warnings.length) {
+          if (!hasValidImportSnapshots(result.records)) {
+            setError("Prévia sem versão válida. Analise novamente antes de confirmar.");
+            return;
+          }
           sent.current = true;
           setBusy("save");
           const saved = await remote.confirm(result.records,batch.current);
@@ -185,6 +189,10 @@ export function ImportPage() {
 
   async function confirm() {
     if (!preview || preview.blocked || !preview.records.length || saving.current) return;
+    if (remote && source !== "sample" && !hasValidImportSnapshots(preview.records)) {
+      setError("Prévia sem versão válida. Analise novamente antes de confirmar.");
+      return;
+    }
     saving.current = true;
     sent.current = Boolean(remote && source !== "sample");
     setBusy("save");
