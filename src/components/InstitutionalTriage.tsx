@@ -138,6 +138,8 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
         <div><dt>Divergências preservadas</dt><dd>{stats.conflict}</dd></div>
         <div><dt>Sem correspondência</dt><dd>{stats.unmatched}</dd></div>
       </dl>
+      {stats.matched===0&&<p role="status" className="triage-attention"><strong>Nenhuma linha cruzada.</strong> Os chamados da origem não foram associados a nenhuma linha da loja selecionada. Confira se a planilha contém os mesmos números de chamado e PLUs, e se a seleção inclui as linhas corretas. Nenhuma atualização será proposta.</p>}
+      {stats.matched>0&&changes.length===0&&stats.remaining===0&&<p role="status" className="muted">Há linhas reconhecidas, mas nenhuma situação conclusiva a aplicar. Chamados em conferência permanecem pendentes; a ausência de alterações não significa aprovação.</p>}
       {stats.remaining>0&&<p className="triage-attention"><strong>Conferência individual obrigatória.</strong> Resolva {stats.remaining} item(ns) para liberar a exportação. Finalizado não significa aprovado.</p>}
       <div className="quick-filters" aria-label="Filtrar revisão">{filters.map(([value,label])=><button type="button" key={value} disabled={busy} aria-pressed={filter===value} onClick={()=>{setFilter(value);setPage(0);}}>{label}{value==="pending"?" ("+stats.remaining+")":value==="review"?" ("+stats.review+")":value==="automatic"?" ("+stats.automatic+")":value==="conflict"?" ("+stats.conflict+")":""}</button>)}</div>
       <label>Pesquisar na revisão<input value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} placeholder="Chamado, PLU, produto ou linha"/></label>
