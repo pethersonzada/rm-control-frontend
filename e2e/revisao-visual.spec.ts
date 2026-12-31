@@ -6,7 +6,7 @@ for(const [width,height] of [[1920,1080],[1366,768],[390,844]])test("Conferênci
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/");
  await expect(page.getByRole("heading",{name:"Chamados",exact:true})).toBeVisible();
- await expect(page.locator("#workspace-navigation .nav-link")).toHaveCount(4);
+ await expect(page.locator("#workspace-navigation .nav-link")).toHaveCount(5);
  await openWorkspace(page,"Indicadores");
  await expect(page.getByRole("heading",{name:"Hoje",exact:true})).toBeVisible();
  await expect(page.locator(".dashboard-operation")).toBeVisible();

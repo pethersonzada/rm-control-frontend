@@ -48,7 +48,7 @@ firebase_auth.certificates=lambda:{"qa":cert.public_bytes(serialization.Encoding
 timestamp=int(time.time())
 def issue(uid):
     return firebase_auth.jwt.encode(signer,{"sub":uid,"user_id":uid,"email":uid.removeprefix("qa-")+"@example.invalid","email_verified":True,"iss":f"https://securetoken.google.com/{project}","aud":project,"auth_time":timestamp-2,"iat":timestamp-1,"exp":timestamp+3600}).decode()
-(out/"tokens.json").write_text(json.dumps({"owner":issue("qa-owner"),"operator":issue("qa-operator")}))
+(out/"tokens.json").write_text(json.dumps({"owner":issue("qa-owner"),"operator":issue("qa-operator"),"operator2":issue("qa-operator2")}))
 book=Workbook(write_only=True)
 sheet=book.create_sheet("Sintética")
 sheet.append(["DATA RECEBIMENTO","LOJA","PLU","N° CHAMADO","TIPO DA DIVERGÊNCIA","QTD DIVERGENTE","VALOR DA DIVERGÊNCIA","VOLUME","Volume sintético"])
@@ -59,4 +59,8 @@ book.save(out/"historico.xlsx")
 size=(out/"historico.xlsx").stat().st_size
 assert 14_000_000<size<20_000_000
 print(f"Fixture sintética: {size} bytes, 9300 linhas",flush=True)
+# Reutiliza a fixture estrutural homologada nos testes de backend.
+sys.path.insert(0,str(backend/"tests"))
+from test_institutional import fixture
+(out/"modelo-divergencia.xlsx").write_bytes(fixture(True).getvalue())
 uvicorn.run(create_app(engine=engine),host="127.0.0.1",port=8001,access_log=False)

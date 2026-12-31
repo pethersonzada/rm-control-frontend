@@ -39,9 +39,16 @@ test("importa cenários, filtra, exporta, concilia e restaura dados somente no n
   const contents = await readFile((await download.path())!, "utf8");
   expect(contents).toContain("90001");
   expect(contents).not.toContain("90002");
+  await page.getByRole("button",{name:"Limpar filtros"}).click();
+  await expect(page.getByRole("textbox",{name:"Pesquisar"})).toHaveValue("");
+  await expect(page.getByRole("button",{name:"90002"})).toBeVisible();
   await openWorkspace(page,"Inventários");
   await page.getByRole("button", {name:"Cruzar chamados pendentes"}).click();
   await expect(page.getByText(/90002 · SOBRA/)).toBeVisible();
+  const inventoryDownload=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Exportar conferência XLSX"}).click();
+  const inventoryPath=await(await inventoryDownload).path();
+  expect((await readFile(inventoryPath!)).subarray(0,4).toString("hex")).toBe("504b0304");
   const isolated = await browser.newPage();
   await isolated.goto(new URL("/chamados", page.url()).href);
   await expect(isolated.getByText("40 chamado(s) nesta página.")).toBeVisible();

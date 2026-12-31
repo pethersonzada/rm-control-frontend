@@ -1,12 +1,12 @@
 import {useMemo,useRef,useState} from "react";
 import {useWorkspace} from "../hooks/workspace";
-import {parseSupply,parsePastedTable,splitCombined,triage,changesFor,statusBlocks,storeCode,type Decision,type ReviewRow} from "../domain/institutionalTriage";
+import {parseSupply,parsePastedTable,splitCombined,triage,changesFor,statusBlocks,storeCode,missingOccurrences,missingOccurrencesTsv,type SourceOccurrence,type Decision,type ReviewRow} from "../domain/institutionalTriage";
 import type {LocalWorkbook} from "../domain/institutionalXlsx";
 import {downloadXlsx} from "./InstitutionalWorkbook";
 
 const filters=[["pending","Conferência pendente"],["review","Todos em conferência"],["automatic","Automáticas"],["conflict","Divergências"],["preserved","Preservadas"],["unmatched","Sem correspondência"],["all","Todas"]] as const;
 type Filter=typeof filters[number][0];
-type Result={rows:ReviewRow[];sourceCount:number;workbook:LocalWorkbook|null};
+type Result={rows:ReviewRow[];sourceCount:number;missing:SourceOccurrence[];workbook:LocalWorkbook|null};
 const PAGE=30;
 
 export function InstitutionalTriage({storeNames}:{storeNames:Record<string,string>}){
@@ -79,7 +79,7 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
       }else if(!confirmed)throw new Error("Confirme as linhas reais da seleção no Excel.");
       const targets=workbook?.rows??parsePastedTable(table,Number(first));
       const review=triage(supply,targets,selected);
-      setResult({rows:review,sourceCount:new Set(supply.filter(x=>x.store===storeCode(selected)&&x.status).map(x=>x.code)).size,workbook});
+      setResult({rows:review,sourceCount:new Set(supply.filter(x=>x.store===storeCode(selected)&&x.status).map(x=>x.code)).size,missing:missingOccurrences(supply,targets,selected),workbook});
       setFilter(review.some(x=>x.kind==="review")?"pending":review.some(x=>x.kind==="automatic")?"automatic":"all");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível analisar os arquivos.");}
     finally{working.current=false;setBusy(false);}
@@ -132,12 +132,20 @@ export function InstitutionalTriage({storeNames}:{storeNames:Record<string,strin
     {result&&<>
       <dl className="plan-summary triage-summary">
         <div><dt>Chamados reconhecidos na origem</dt><dd>{result.sourceCount}</dd></div>
-        <div><dt>Linhas cruzadas</dt><dd>{stats.matched}</dd></div>
+        <div><dt>Linhas cruzadas</dt><dd>{stats.matched}</dd></div>\n        <div><dt>Chamados ausentes na planilha</dt><dd>{result.missing.length}</dd></div>
         <div><dt>Atualizações automáticas</dt><dd>{stats.automatic}</dd></div>
         <div><dt>Conferência pendente</dt><dd>{stats.remaining}/{stats.review}</dd></div>
         <div><dt>Divergências preservadas</dt><dd>{stats.conflict}</dd></div>
         <div><dt>Sem correspondência</dt><dd>{stats.unmatched}</dd></div>
       </dl>
+      {result.missing.length>0&&<section className="stack" aria-label="Chamados ausentes na planilha">
+        <h3>Chamados novos para conferência</h3>
+        <p className="muted">{result.missing.length} chamado(s) da origem ainda não aparecem nesta planilha: {result.missing.slice(0,20).map(record=>record.code).join(", ")}{result.missing.length>20?"…":""}. A atualização da coluna L não cria linhas novas.</p>
+        <p className="muted">Copie uma relação auxiliar com chamado, loja, situação e PLUs. Ela não corresponde às colunas A a P do modelo institucional e exige revisão antes de qualquer inclusão.</p>
+        <button type="button" disabled={busy} onClick={()=>void copy("relação auxiliar de chamados novos",missingOccurrencesTsv(result.missing))}>Copiar relação de chamados novos (TSV)</button>
+      </section>}
+      {stats.matched===0&&<p role="status" className="triage-attention"><strong>Nenhuma linha cruzada.</strong> Os chamados da origem não foram associados a nenhuma linha da loja selecionada. Confira se a planilha contém os mesmos números de chamado e PLUs, e se a seleção inclui as linhas corretas. Nenhuma atualização será proposta.</p>}
+      {stats.matched>0&&changes.length===0&&stats.remaining===0&&<p role="status" className="muted">Há linhas reconhecidas, mas nenhuma situação conclusiva a aplicar. Chamados em conferência permanecem pendentes; a ausência de alterações não significa aprovação.</p>}
       {stats.remaining>0&&<p className="triage-attention"><strong>Conferência individual obrigatória.</strong> Resolva {stats.remaining} item(ns) para liberar a exportação. Finalizado não significa aprovado.</p>}
       <div className="quick-filters" aria-label="Filtrar revisão">{filters.map(([value,label])=><button type="button" key={value} disabled={busy} aria-pressed={filter===value} onClick={()=>{setFilter(value);setPage(0);}}>{label}{value==="pending"?" ("+stats.remaining+")":value==="review"?" ("+stats.review+")":value==="automatic"?" ("+stats.automatic+")":value==="conflict"?" ("+stats.conflict+")":""}</button>)}</div>
       <label>Pesquisar na revisão<input value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} placeholder="Chamado, PLU, produto ou linha"/></label>
