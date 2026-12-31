@@ -55,3 +55,11 @@ it("identifica chamados ausentes independentemente do status e produz relação 
  expect(tsv).toContain("22175");
  expect(tsv.split("\r\n")[0]).toContain("CHAMADO");
 });
+
+it("não duplica produtos quando a mesma tela do D-Supply é colada duas vezes",()=>{
+ const repeated=parseSupply(supply("65741","AGU. CONFERENCIA LOJA",["17284"],"019")+"\n"+supply("65741","AGU. CONFERENCIA LOJA",["17284"],"019"));
+ const missing=missingOccurrences(repeated,[target(8,"65384","17284","AGU. ANÁLISE","019")],"019");
+ expect(missing).toHaveLength(1);
+ expect(missing[0].products.get("17284")).toBe(1);
+ expect(missingOccurrencesTsv(missing).split("\r\n")).toHaveLength(2);
+});

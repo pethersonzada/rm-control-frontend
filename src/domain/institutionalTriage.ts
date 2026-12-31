@@ -127,9 +127,15 @@ export function missingOccurrences(source:SourceOccurrence[],targets:TargetRow[]
   const unique=new Map<string,SourceOccurrence>();
   for(const record of source){
     if(storeCode(record.store)!==selected)continue;
-    if(!unique.has(identifier(record.code)))unique.set(identifier(record.code),record);
+    const code=identifier(record.code);
+    if(!code||existing.has(code))continue;
+    const previous=unique.get(code);
+    if(!previous){unique.set(code,{...record,products:new Map(record.products)});continue;}
+    // Repeated copies of the same screen must not double the product count.
+    for(const [plu,count] of record.products)previous.products.set(plu,Math.max(previous.products.get(plu)??0,count));
+    if(previous.status!==record.status)previous.status="SITUAÇÕES DIVERGENTES: REVISAR";
   }
-  return [...unique.values()].filter(record=>!existing.has(identifier(record.code)));
+  return [...unique.values()];
 }
 export function missingOccurrencesTsv(records:SourceOccurrence[]){
   const rows=[["CHAMADO","LOJA","SITUAÇÃO D-SUPPLY","PLU","OCORRÊNCIAS DO PLU"]];
