@@ -12,6 +12,30 @@ import { firebaseAuth } from "../services/firebase";
 import type { Identity } from "../domain/types";
 import { AccessLayout, FirebaseAccess } from "./FirebaseAccess";
 
+const preparationMessages = [
+  "Iniciando conferência de cargas",
+  "Preparando chamados e divergências",
+  "Organizando informações de recebimento",
+  "Conectando ao ambiente de operações",
+  "Conferindo permissões de acesso",
+] as const;
+
+export function PreparationMessage() {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setIndex(current => (current + 1) % preparationMessages.length), 4500);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <>
+      <h1 id="access-title">{preparationMessages[index]}</h1>
+      <p role="status" className="access-feedback">
+        Aguarde enquanto conectamos você ao RM Control. O primeiro acesso pode demorar até um minuto.
+      </p>
+    </>
+  );
+}
+
 type Session = { remote: ReturnType<typeof api>; identity: Identity; profile?: string };
 
 let authInstance: Auth | undefined;
@@ -144,10 +168,7 @@ export default function FirebaseGate({
         </>
       ) : user === undefined || checking || !auth ? (
         <>
-          <h1 id="access-title">Verificando acesso</h1>
-          <p role="status" className="access-feedback">
-            O servidor pode levar até um minuto para iniciar.
-          </p>
+          <PreparationMessage />
         </>
       ) : user ? (
         <>
