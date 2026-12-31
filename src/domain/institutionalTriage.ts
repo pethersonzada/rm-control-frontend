@@ -119,3 +119,23 @@ export function statusBlocks(changes:Change[]){
   }
   return blocks.map(b=>({range:"L"+b.start+(b.end===b.start?"":":L"+b.end),text:b.values.join("\r\n")}));
 }
+
+/** Occurrences absent from the selected store's target, irrespective of status. */
+export function missingOccurrences(source:SourceOccurrence[],targets:TargetRow[],selectedStore:string){
+  const selected=storeCode(selectedStore);
+  const existing=new Set(targets.filter(row=>storeCode(row.store)===selected).map(row=>identifier(row.code)));
+  const unique=new Map<string,SourceOccurrence>();
+  for(const record of source){
+    if(storeCode(record.store)!==selected)continue;
+    if(!unique.has(identifier(record.code)))unique.set(identifier(record.code),record);
+  }
+  return [...unique.values()].filter(record=>!existing.has(identifier(record.code)));
+}
+export function missingOccurrencesTsv(records:SourceOccurrence[]){
+  const rows=[["CHAMADO","LOJA","SITUAÇÃO D-SUPPLY","PLU","OCORRÊNCIAS DO PLU"]];
+  for(const record of records){
+    if(record.products.size===0)rows.push([record.code,record.store,record.status,"",""]);
+    for(const [plu,count] of record.products)rows.push([record.code,record.store,record.status,plu,String(count)]);
+  }
+  return rows.map(fields=>fields.map(field=>field.replace(/[\\t\\r\\n]/g," ")).join("\\t")).join("\\r\\n");
+}

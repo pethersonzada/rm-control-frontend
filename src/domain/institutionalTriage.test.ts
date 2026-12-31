@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {parseSupply,parsePastedTable,splitCombined,triage,changesFor,statusBlocks,type TargetRow} from "./institutionalTriage";
+import {parseSupply,parsePastedTable,splitCombined,triage,changesFor,statusBlocks,missingOccurrences,missingOccurrencesTsv,type TargetRow} from "./institutionalTriage";
 
 export const header=["DATA RECEBIMENTO","LOJA","N° BDV","PLU","DESCRIÇÃO PRODUTO","CATEGORIA","TIPO DA  DIVERGÊNCIA","VOLUME","QTD DIVERGENTE","VALOR DA DIVERGÊNCIA","N° CHAMADO","SITUAÇÃO DO CHAMADO","DATA RETORNO CD","PRAZO X STATUS","DIAS EM ABERTO","CD ORIGEM"];
 export function supply(code:string,status:string,products:string[],store="002"){
@@ -41,4 +41,17 @@ describe("triagem institucional",()=>{
 it("reconhece quantidade decimal sem zero à esquerda",()=>{
  const source=parseSupply(supply("90001","APROVADO",["101"]).replace("\t1\tCX-12","\t.8\tKG-1"));
  expect(source[0].products.get("101")).toBe(1);
+});
+
+it("identifica chamados ausentes independentemente do status e produz relação auxiliar",()=>{
+ const source=parseSupply(supply("65741","AGU. CONFERENCIA LOJA",["17284"],"019")+"\\n"+supply("65743","AGU. CONFERENCIA LOJA",["22175"],"019"));
+ const targets=[target(8,"65384","17284","AGU. ANÁLISE","019")];
+ const missing=missingOccurrences(source,targets,"019-BEZERROS");
+ expect(missing.map(record=>record.code)).toEqual(["65741","65743"]);
+ const tsv=missingOccurrencesTsv(missing);
+ expect(tsv).toContain("65741");
+ expect(tsv).toContain("17284");
+ expect(tsv).toContain("65743");
+ expect(tsv).toContain("22175");
+ expect(tsv.split("\\r\\n")[0]).toContain("CHAMADO");
 });
