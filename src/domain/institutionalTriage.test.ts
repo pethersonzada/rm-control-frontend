@@ -44,7 +44,7 @@ it("reconhece quantidade decimal sem zero à esquerda",()=>{
 });
 
 it("identifica chamados ausentes independentemente do status e produz relação auxiliar",()=>{
- const source=parseSupply(supply("65741","AGU. CONFERENCIA LOJA",["17284"],"019")+"\\n"+supply("65743","AGU. CONFERENCIA LOJA",["22175"],"019"));
+ const source=parseSupply(supply("65741","AGU. CONFERENCIA LOJA",["17284"],"019")+"\n"+supply("65743","AGU. CONFERENCIA LOJA",["22175"],"019"));
  const targets=[target(8,"65384","17284","AGU. ANÁLISE","019")];
  const missing=missingOccurrences(source,targets,"019-BEZERROS");
  expect(missing.map(record=>record.code)).toEqual(["65741","65743"]);
@@ -53,5 +53,5 @@ it("identifica chamados ausentes independentemente do status e produz relação 
  expect(tsv).toContain("17284");
  expect(tsv).toContain("65743");
  expect(tsv).toContain("22175");
- expect(tsv.split("\\r\\n")[0]).toContain("CHAMADO");
+ expect(tsv.split("\r\n")[0]).toContain("CHAMADO");
 });

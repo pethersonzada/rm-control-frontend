@@ -137,5 +137,5 @@ export function missingOccurrencesTsv(records:SourceOccurrence[]){
     if(record.products.size===0)rows.push([record.code,record.store,record.status,"",""]);
     for(const [plu,count] of record.products)rows.push([record.code,record.store,record.status,plu,String(count)]);
   }
-  return rows.map(fields=>fields.map(field=>field.replace(/[\\t\\r\\n]/g," ")).join("\\t")).join("\\r\\n");
+  return rows.map(fields=>fields.map(field=>field.replace(/[\t\r\n]/g," ")).join("\t")).join("\r\n");
 }
